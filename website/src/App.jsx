@@ -125,7 +125,7 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeMetric, setActiveMetric] = useState('cpu');
   const [openFaq, setOpenFaq] = useState(0);
-  const [version, setVersion] = useState('v0.3.0');
+  const [version, setVersion] = useState('v0.3.1');
   const tabRefs = useRef([]);
 
   useEffect(() => {
