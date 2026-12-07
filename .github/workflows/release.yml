@@ -28,13 +28,32 @@ jobs:
 
       # Writes the winget manifests for this release from the executable above and keeps them
       # with the run. Nothing is submitted to microsoft/winget-pkgs. See packaging/winget/README.md.
-      - name: Write winget manifests
+      # Tags that are not a version (v2, vnext) skip these steps instead of failing the run.
+      - name: Check the tag is a winget version
+        id: winget
         shell: pwsh
         env:
           TAG: ${{ github.ref_name }}
-        run: ./packaging/winget/Update-WingetManifest.ps1 -Version $env:TAG -InstallerPath publish/WinMeter.exe -OutputPath winget-manifests
+        run: |
+          # Same pattern as packaging/winget/Update-WingetManifest.ps1.
+          $version = $env:TAG.Trim().TrimStart('v', 'V')
+          if ($version -match '^\d+(\.\d+){1,3}(-[0-9A-Za-z.-]+)?$') {
+            "version=$version" >> $env:GITHUB_OUTPUT
+          }
+          else {
+            "::notice::Tag $env:TAG is not a version like v0.4.0, so no winget manifests are written."
+          }
+
+      - name: Write winget manifests
+        if: steps.winget.outputs.version != ''
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.winget.outputs.version }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./packaging/winget/Update-WingetManifest.ps1 -Version $env:VERSION -InstallerPath publish/WinMeter.exe -OutputPath winget-manifests
 
       - name: Keep the winget manifests with the run
+        if: steps.winget.outputs.version != ''
         uses: actions/upload-artifact@v4
         with:
           name: winget-manifests-${{ github.ref_name }}
