@@ -51,25 +51,27 @@ public class ProcessGroupsTests
     }
 
     [Fact]
-    public void BusiestGpuProgramAddsUpItsProcessesAndNamesNoPid()
+    public void BusiestGpuProgramIsThatOfTheBusiestProcess()
     {
+        // Chrome's processes would add up to 70%, but on different engine types the chart
+        // never shows them added, so the game at 40% leads.
         var ranked = new[]
         {
-            new GpuProcessLoad(300, "game", 30, "3D"),
-            new GpuProcessLoad(4120, "chrome (4120)", 25, "3D"),
-            new GpuProcessLoad(7788, "chrome (7788)", 10, "VideoDecode")
+            new GpuProcessLoad(300, "game", 40, "3D"),
+            new GpuProcessLoad(4120, "chrome (4120)", 35, "3D"),
+            new GpuProcessLoad(7788, "chrome (7788)", 35, "VideoDecode")
         };
 
         var busiest = Assert.Single(ProcessGroups.Busiest(ranked));
 
-        Assert.Equal(new GpuProcessLoad(0, "chrome", 35, ""), busiest);
+        Assert.Equal(new GpuProcessLoad(0, "game", 40, "3D"), busiest);
     }
 
     [Fact]
-    public void BusiestGpuProgramStaysWithin100Percent()
+    public void BusiestGpuProgramDropsThePidAndKeepsTheFirstRankedOnATie()
     {
-        var ranked = new[] { new GpuProcessLoad(1, "app (1)", 80, "3D"), new GpuProcessLoad(2, "app (2)", 70, "3D") };
+        var ranked = new[] { new GpuProcessLoad(4120, "chrome (4120)", 25, "3D"), new GpuProcessLoad(5, "obs64", 25, "VideoEncode") };
 
-        Assert.Equal(100, ProcessGroups.Busiest(ranked)[0].Percent);
+        Assert.Equal(new GpuProcessLoad(0, "chrome", 25, "3D"), ProcessGroups.Busiest(ranked)[0]);
     }
 }

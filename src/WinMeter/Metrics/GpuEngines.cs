@@ -7,8 +7,9 @@ namespace WinMeter.Metrics;
 internal readonly record struct GpuEngineSample(int Pid, string Adapter, string Type, double Percent);
 
 /// <summary>
-/// The parts of the GPU engine counters that need no PDH: reading an instance name such as
-/// pid_1234_luid_0x…_phys_0_eng_0_engtype_3D, and ranking processes by their load.
+/// The parts of the GPU engine counters that need no PDH: reading a counter path whose instance
+/// is like pid_1234_luid_0x…_phys_0_eng_0_engtype_3D, deciding which counters a refresh of the
+/// instance list adds and removes, and ranking processes by their load.
 /// <see cref="GpuUsage"/> owns the query.
 /// </summary>
 internal static class GpuEngines
@@ -44,23 +45,53 @@ internal static class GpuEngines
         return null;
     }
 
-    // The pid an instance name starts with; 0 when it names no process.
-    public static int Pid(string instance)
+    // The pid an instance starts with, found in a full counter path or a bare instance name;
+    // 0 when it names no process. The instance is found by its "pid_<digits>_" start, not by
+    // parentheses, which a translated object or counter name may also contain.
+    public static int Pid(string path)
     {
         const string marker = "pid_";
-        if (!instance.StartsWith(marker, StringComparison.OrdinalIgnoreCase))
+        var index = path.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+        while (index >= 0)
         {
-            return 0;
+            var start = index + marker.Length;
+            var end = start;
+            while (end < path.Length && char.IsDigit(path[end]))
+            {
+                end++;
+            }
+
+            var opens = index == 0 || path[index - 1] == '(';
+            if (opens && end > start && end < path.Length && path[end] == '_'
+                && int.TryParse(path.AsSpan(start, end - start), out var pid))
+            {
+                return pid;
+            }
+
+            index = path.IndexOf(marker, index + 1, StringComparison.OrdinalIgnoreCase);
         }
 
-        var start = marker.Length;
-        var end = start;
-        while (end < instance.Length && char.IsDigit(instance[end]))
+        return 0;
+    }
+
+    // What a refresh of the instance list changes: the current paths that are no longer listed,
+    // and the listed paths that are new and of a useful engine type, in listed order. Paths
+    // listed both times keep their counter, so their next reading needs no fresh second sample.
+    public static (HashSet<string> Gone, List<string> Added) Changes(IEnumerable<string> current, IEnumerable<string> listed)
+    {
+        var have = new HashSet<string>(current, StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var added = new List<string>();
+        foreach (var path in listed)
         {
-            end++;
+            if (seen.Add(path) && !have.Contains(path) && UsefulType(path) != null)
+            {
+                added.Add(path);
+            }
         }
 
-        return int.TryParse(instance.AsSpan(start, end - start), out var pid) ? pid : 0;
+        have.ExceptWith(seen);
+        return (have, added);
     }
 
     // The adapter rule, per process: its engines summed per adapter and engine type, capped at

@@ -73,9 +73,11 @@ internal static class ProcessGroups
         return new[] { new ProcessLoad(best, sum.Cpu, sum.Memory) };
     }
 
-    // The program with the most GPU load among the ranked processes, its processes added up
-    // and capped at 100%. A program can span processes and engine types, so the result names
-    // neither a pid nor an engine. Empty when there are none.
+    // The program of the busiest GPU process, with that process's load. Unlike CPU and memory,
+    // a program's GPU load is its busiest process, not the sum: processes on different engine
+    // types or adapters do not add up on the chart either. It also means the five-process
+    // limit cannot change the leader. The result names the program, not a pid. Ties go to
+    // the process ranked first. Empty when there are none.
     public static GpuProcessLoad[] Busiest(GpuProcessLoad[] ranked)
     {
         if (ranked.Length == 0)
@@ -83,29 +85,15 @@ internal static class ProcessGroups
             return Array.Empty<GpuProcessLoad>();
         }
 
-        var totals = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
-        var order = new List<string>(ranked.Length);
+        var best = ranked[0];
         foreach (var process in ranked)
         {
-            var program = Program(process.Name);
-            if (!totals.TryGetValue(program, out var total))
+            if (process.Percent > best.Percent)
             {
-                order.Add(program);
-            }
-
-            totals[program] = total + process.Percent;
-        }
-
-        // Ties go to the program ranked first.
-        var best = order[0];
-        foreach (var program in order)
-        {
-            if (totals[program] > totals[best])
-            {
-                best = program;
+                best = process;
             }
         }
 
-        return new[] { new GpuProcessLoad(0, best, Math.Min(totals[best], 100), "") };
+        return new[] { best with { Pid = 0, Name = Program(best.Name) } };
     }
 }

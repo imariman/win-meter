@@ -95,7 +95,7 @@ Rates are in bytes per second. If there is no console to write to, the line goes
 
 ## How it works
 
-WinMeter samples once per second on a background thread. It keeps the last hour of samples and one-minute averages for the last 24 hours, in memory only. Minutes with no samples, such as while the PC sleeps, stay blank on the chart. Each sample keeps the program that used the most CPU, the one that used the most GPU, and the one that held the most memory, adding up the processes of a program. Each minute keeps the programs with the highest average.
+WinMeter samples once per second on a background thread. It keeps the last hour of samples and one-minute averages for the last 24 hours, in memory only. Minutes with no samples, such as while the PC sleeps, stay blank on the chart. Each sample keeps the program that used the most CPU and the one that held the most memory, adding up the processes of a program, and the program of the process that used the most GPU. Each minute keeps the programs with the highest average.
 
 | Metric | Source |
 | --- | --- |
@@ -165,7 +165,7 @@ Pushing a tag that starts with `v` (for example `v0.2.0`) runs the [release work
 - The strip is placed for a horizontal taskbar at the bottom of the screen.
 - History is not saved. It starts over when WinMeter restarts or the PC restarts.
 - Only the CPU, RAM and GPU charts name a program. The other charts show the time and value only. The RAM chart names the largest program, which is not always the one whose memory grew.
-- A process's GPU load is its busiest engine type, the way Task Manager counts it. A process that starts using the GPU shows up within 10 seconds, when WinMeter next refreshes its list of GPU counters.
+- A process's GPU load is its busiest engine type, the way Task Manager counts it, and a program's GPU load is that of its busiest process. A process that starts using the GPU shows up after about 10 seconds: WinMeter refreshes its list of GPU counters every 10 seconds, and a new counter needs a second reading. A shorter burst, such as a brief video encode, may not be named.
 
 ## Contributing
 

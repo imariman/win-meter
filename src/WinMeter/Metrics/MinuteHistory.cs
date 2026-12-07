@@ -18,6 +18,7 @@ internal sealed class MinuteHistory
     private readonly Dictionary<string, double> _cpuByProgram = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, double> _memoryByProgram = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, double> _gpuByProgram = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, double> _gpuSecond = new(StringComparer.OrdinalIgnoreCase);
     private long _closedCount;
     private DateTime _minute;
     private Snapshot? _last;
@@ -87,10 +88,21 @@ internal sealed class MinuteHistory
             _memoryByProgram[program] = _memoryByProgram.GetValueOrDefault(program) + process.MemoryBytes;
         }
 
-        foreach (var process in sample.TopGpu)
+        // Only samples that count toward GpuPercent, so the leader's average has the same
+        // divisor. Each second a program counts as its busiest process, as in ProcessGroups.
+        if (sample.GpuReady)
         {
-            var program = ProcessGroups.Program(process.Name);
-            _gpuByProgram[program] = _gpuByProgram.GetValueOrDefault(program) + process.Percent;
+            _gpuSecond.Clear();
+            foreach (var process in sample.TopGpu)
+            {
+                var program = ProcessGroups.Program(process.Name);
+                _gpuSecond[program] = Math.Max(_gpuSecond.GetValueOrDefault(program), process.Percent);
+            }
+
+            foreach (var (program, percent) in _gpuSecond)
+            {
+                _gpuByProgram[program] = _gpuByProgram.GetValueOrDefault(program) + percent;
+            }
         }
     }
 
@@ -180,8 +192,9 @@ internal sealed class MinuteHistory
             NetUpBps = _up / count,
             GpuReady = _gpu.Count > 0,
             GpuPercent = _gpu.Value,
-            // Averaged over the same samples as GpuPercent. A minute mixes engine types, so it names none.
-            TopGpu = gpu == null || _gpu.Count == 0 ? Array.Empty<GpuProcessLoad>() : new[] { new GpuProcessLoad(0, gpu, gpuTotal / _gpu.Count, "") },
+            // Averaged over the same samples as GpuPercent: Add counts a leader only when the
+            // GPU was ready. A minute mixes engine types, so it names none.
+            TopGpu = gpu == null ? Array.Empty<GpuProcessLoad>() : new[] { new GpuProcessLoad(0, gpu, gpuTotal / _gpu.Count, "") },
             BatteryPresent = _battery.Count > 0,
             BatteryPercent = _battery.Value,
             TempReady = _temp.Count > 0,

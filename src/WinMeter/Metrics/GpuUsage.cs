@@ -11,17 +11,21 @@ namespace WinMeter.Metrics;
 /// </summary>
 internal sealed class GpuUsage : IDisposable
 {
+    // Collects in a row that may fail before the query is closed and opened again.
+    private const int FailureLimit = 3;
     private IntPtr _query;
     private readonly List<Engine> _engines = new();
     private readonly List<GpuEngineSample> _samples = new();
     private DateTime _builtAt = DateTime.MinValue;
     private bool _primed;
+    private int _failures;
 
     public bool HasEngines => _engines.Count > 0;
 
     public void Collect()
     {
-        if (_query == IntPtr.Zero || DateTime.UtcNow - _builtAt > TimeSpan.FromSeconds(10))
+        // Also when there is no query: a machine without usable counters retries every 10 s.
+        if (DateTime.UtcNow - _builtAt > TimeSpan.FromSeconds(10))
         {
             Refresh();
         }
@@ -31,16 +35,34 @@ internal sealed class GpuUsage : IDisposable
             return;
         }
 
-        PdhCollectQueryData(_query);
+        var status = PdhCollectQueryData(_query);
+        var primed = _primed;
         _primed = true;
         _samples.Clear();
+        var read = 0;
         foreach (var engine in _engines)
         {
-            var value = PdhNames.Value(engine.Counter);
+            if (!PdhNames.TryValue(engine.Counter, out var value))
+            {
+                continue;
+            }
+
+            read++;
             if (value > 0)
             {
                 _samples.Add(new GpuEngineSample(engine.Pid, engine.Adapter, engine.Type, value));
             }
+        }
+
+        // A process that exits leaves only its own counters without data until the next
+        // refresh, and the collect still succeeds. A failed collect, or one where no counter
+        // reads at all, means the query went bad, as after a driver reset. Close it, and the
+        // next refresh, at most 10 seconds later, opens a new one.
+        var failed = status != 0 || (primed && read == 0);
+        _failures = failed ? _failures + 1 : 0;
+        if (_failures >= FailureLimit)
+        {
+            Close();
         }
     }
 
@@ -125,35 +147,31 @@ internal sealed class GpuUsage : IDisposable
             _primed = false;
         }
 
-        var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var path in PdhNames.Expand(CounterPath()))
+        var current = new List<string>(_engines.Count);
+        foreach (var engine in _engines)
         {
-            paths.Add(path);
+            current.Add(engine.Path);
         }
 
-        var kept = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var (gone, added) = GpuEngines.Changes(current, PdhNames.Expand(CounterPath()));
         for (var i = _engines.Count - 1; i >= 0; i--)
         {
-            if (paths.Contains(_engines[i].Path))
+            if (gone.Contains(_engines[i].Path))
             {
-                kept.Add(_engines[i].Path);
-                continue;
+                PdhRemoveCounter(_engines[i].Counter);
+                _engines.RemoveAt(i);
             }
-
-            PdhRemoveCounter(_engines[i].Counter);
-            _engines.RemoveAt(i);
         }
 
-        foreach (var path in paths)
+        foreach (var path in added)
         {
-            var type = kept.Contains(path) ? null : GpuEngines.UsefulType(path);
-            if (type == null || PdhAddCounter(_query, path, IntPtr.Zero, out var counter) != 0)
+            if (PdhAddCounter(_query, path, IntPtr.Zero, out var counter) != 0)
             {
                 continue;
             }
 
             var luid = PdhNames.Luid(path);
-            _engines.Add(new Engine(path, counter, GpuEngines.Pid(PdhNames.Instance(path)), luid.Length > 0 ? luid : AdapterKey(path), type));
+            _engines.Add(new Engine(path, counter, GpuEngines.Pid(path), luid.Length > 0 ? luid : AdapterKey(path), GpuEngines.UsefulType(path)!));
         }
 
         if (_engines.Count == 0)
@@ -173,6 +191,7 @@ internal sealed class GpuUsage : IDisposable
         _engines.Clear();
         _samples.Clear();
         _primed = false;
+        _failures = 0;
     }
 
     private static string CounterPath()
