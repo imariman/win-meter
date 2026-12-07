@@ -64,6 +64,16 @@ internal sealed class SystemSampler : IDisposable
         }
     }
 
+    // Both histories under one lock, so the minute in progress and the per-second samples
+    // end at the same sample. For Export history.
+    public (Snapshot[] Seconds, Snapshot[] Minutes) CopyBoth()
+    {
+        lock (_gate)
+        {
+            return (_history.ToArray(), _minutes.Copy(out _));
+        }
+    }
+
     public void Start()
     {
         if (_loop != null)

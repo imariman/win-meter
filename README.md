@@ -33,7 +33,7 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 - **One click to the details.** Click a reading to open its detail screen, or the logo for the home screen.
 - **History you can zoom.** Switch charts between the last minute, 10 minutes, hour, and 24 hours. The 24-hour view shows one-minute averages.
 - **Look back at any moment.** Point to the chart on a detail screen to read the time and value there. The CPU and GPU charts also name the program using the most of each at that moment, and the RAM chart the program holding the most memory.
-- **Export history as CSV.** Save the last hour, second by second, and the last 24 hours, minute by minute, in one file for a spreadsheet or a script.
+- **Export history as CSV.** Save the last 24 hours minute by minute and the newest hour of samples second by second, in one file for a spreadsheet or a script.
 - **Per-core CPU and the busiest processes.** See the load on every logical processor, which core is the busiest, and which processes are using the CPU, the memory or the GPU.
 - **Graphics memory, per adapter.** Dedicated memory sits with the GPU load. Each adapter gets its own row.
 - **Every fixed drive.** The strip follows the system drive. The detail lists the others.
@@ -116,21 +116,27 @@ Use `dark` for the dark strip, or `system` to follow Windows again, which is the
 
 ### Export history
 
-**Export history…** on the home screen saves the history WinMeter keeps in memory as one CSV file, named like `winmeter-2026-12-07-2001.csv`. The one-minute averages of the last 24 hours come first, then the per-second samples of the last hour, so the last hour appears at both resolutions. The `resolution` column tells the rows apart. The last minute row is the minute in progress.
+**Export history…** on the home screen saves the history WinMeter keeps in memory as one CSV file, named like `winmeter-2026-12-07-2001.csv`. The one-minute averages of the last 24 hours come first, then the per-second samples. WinMeter keeps the newest 3,600 of those: the last hour while the PC is awake, reaching further back after a sleep. The `resolution` column tells the rows apart, and the time both cover appears at both resolutions. The last minute row is the minute in progress.
 
 | Column | Value |
 | --- | --- |
 | `time` | Local time in ISO 8601 with the UTC offset, for example `2026-12-07T20:01:05+03:00`. A minute row shows the start of its minute |
+| `time_local` | The same local time as `2026-12-07 20:01:05`, which Excel reads as a date and time. Excel reads `time` as text |
 | `resolution` | `minute` or `second` |
 | `cpu_percent`, `ram_percent`, `gpu_percent` | Load in percent |
-| `disk_read_bps`, `disk_write_bps` | Disk throughput in bytes per second |
-| `download_bps`, `upload_bps` | Network throughput in bytes per second |
+| `disk_read_bytes_per_s`, `disk_write_bytes_per_s` | Disk throughput in bytes per second |
+| `download_bytes_per_s`, `upload_bytes_per_s` | Network throughput in bytes per second |
 | `battery_percent` | Battery charge |
 | `temperature_c` | Hottest reported temperature in °C |
 | `top_cpu_process`, `top_cpu_percent` | The program that used the most CPU, and its CPU percent |
 | `top_memory_process`, `top_memory_bytes` | The program that held the most memory, and its bytes |
+| `top_gpu_process`, `top_gpu_percent` | The program that used the most GPU, and its GPU percent |
 
-A program adds up its processes, as on the charts. In a minute row the readings are averages, and the programs are the ones with the highest average. A minute with no samples, such as while the PC sleeps, has only its time and resolution. Numbers use a dot for decimals and no thousands separator, whatever the Windows region settings are. A cell is empty when there is no reading: no GPU counters, no battery, no temperature sensor, or no program. The file is UTF-8, and a name that holds a comma or a quote is quoted.
+The programs are the ones the charts name: CPU and memory add up the processes of a program, and GPU takes its busiest process. In a minute row the readings are averages, and the programs are the ones with the highest average. A minute with no samples, such as while the PC sleeps, has only its time and resolution. A cell is empty when there is no reading: no GPU counters, no battery, no temperature sensor, or no program.
+
+Numbers use a dot for decimals and no thousands separator, whatever the Windows region settings are. The file is UTF-8. A name that holds a comma or a quote is quoted, and a name that starts with `=`, `+`, `-` or `@` gets a leading `'`, so a spreadsheet shows it as text instead of running it as a formula.
+
+Double-clicking the file opens it in Excel where the Windows list separator is a comma. Where it is a semicolon, as with Turkish or German region settings, Excel puts each row in one cell. Use **Data › From Text/CSV** instead, choose **Comma** as the delimiter, and set the number columns' type with **English (United States)** as the locale (**Transform Data › Change Type › Using Locale**).
 
 ## How it works
 

@@ -534,7 +534,7 @@
                     <TextBlock x:Name="VersionText" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <Button Content="Export history&#x2026;" Style="{StaticResource QuietButton}" Click="Export_Click" Margin="0,0,2,0"
                             AutomationProperties.AutomationId="ExportHistory"
-                            ToolTip="Save the last hour (per second) and the last 24 hours (per minute) as CSV"/>
+                            ToolTip="Save the one-minute averages of the last 24 hours and the newest 3,600 per-second samples as CSV"/>
                     <Button Content="Exit" Style="{StaticResource QuietButton}" Click="Exit_Click"/>
                 </StackPanel>
                 <TextBlock x:Name="ExportStatus" Grid.Row="1" Visibility="Collapsed" FontSize="11" TextWrapping="Wrap" TextAlignment="Right" Margin="0,6,10,0"

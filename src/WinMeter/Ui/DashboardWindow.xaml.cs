@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Input;
@@ -61,6 +62,13 @@ public partial class DashboardWindow : Window
 
     public void ShowFromMenu()
     {
+        // The save dialog is modal to the dashboard; the strip stays clickable meanwhile.
+        if (_exporting)
+        {
+            return;
+        }
+
+        ClearExportStatus();
         if (DataContext is DashboardViewModel model)
         {
             model.SetFocus(null);
@@ -79,11 +87,12 @@ public partial class DashboardWindow : Window
 
     public bool ShowMeter(MeterKind kind)
     {
-        if (DataContext is not DashboardViewModel model)
+        if (DataContext is not DashboardViewModel model || _exporting)
         {
             return false;
         }
 
+        ClearExportStatus();
         if (IsVisible && model.Focus == kind)
         {
             Dismiss();
@@ -112,9 +121,12 @@ public partial class DashboardWindow : Window
 
         if (_exporting)
         {
-            // Keep the bottom edge where it is. PlaceNearCursor would follow the pointer
-            // to wherever the save dialog left it.
-            Top += sizeInfo.PreviousSize.Height - sizeInfo.NewSize.Height;
+            // Keep the bottom edge where it is, but the top inside the work area as
+            // PlaceNearCursor does. PlaceNearCursor itself would follow the pointer to
+            // wherever the save dialog left it.
+            var top = Top + sizeInfo.PreviousSize.Height - sizeInfo.NewSize.Height;
+            var area = System.Windows.Forms.Screen.FromHandle(new WindowInteropHelper(this).Handle).WorkingArea;
+            Top = Math.Max(top, area.Top / Scale().Y + 8);
             return;
         }
 
@@ -195,7 +207,7 @@ public partial class DashboardWindow : Window
     private void ShowNearCursor()
     {
         _allowDeactivate = false;
-        ExportStatus.Visibility = Visibility.Collapsed;
+        ClearExportStatus();
         _suppressDismissUntil = DateTime.UtcNow.AddMilliseconds(500);
         PlaceNearCursor();
         Show();
@@ -256,9 +268,9 @@ public partial class DashboardWindow : Window
         System.Windows.Application.Current?.Shutdown();
     }
 
-    private void Export_Click(object sender, RoutedEventArgs e)
+    private async void Export_Click(object sender, RoutedEventArgs e)
     {
-        if (HistorySource == null)
+        if (HistorySource == null || _exporting)
         {
             return;
         }
@@ -274,9 +286,12 @@ public partial class DashboardWindow : Window
             DefaultDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
         };
 
+        // Until the file is written: the dashboard stays open and in place, and the strip
+        // cannot switch it to a detail view, where the result would not be seen.
         _exporting = true;
         try
         {
+            ClearExportStatus();
             var chosen = dialog.ShowDialog(this);
 
             // Take the focus back, so clicking elsewhere closes the dashboard as usual.
@@ -287,7 +302,7 @@ public partial class DashboardWindow : Window
 
             if (chosen == true)
             {
-                Save(dialog.FileName);
+                await SaveAsync(dialog.FileName);
             }
         }
         finally
@@ -296,12 +311,15 @@ public partial class DashboardWindow : Window
         }
     }
 
-    private void Save(string path)
+    private async Task SaveAsync(string path)
     {
+        // Copy here, write on a pool thread: a slow, network or OneDrive folder must not
+        // stall this dispatcher, which also runs the strip's updates.
         var (seconds, minutes) = HistorySource!();
+        ShowExportStatus("Saving\u2026", "TextMutedBrush");
         try
         {
-            var rows = HistoryExport.Save(path, seconds, minutes);
+            var rows = await Task.Run(() => HistoryExport.Save(path, seconds, minutes));
             ShowExportStatus("Saved " + rows.ToString("N0", System.Globalization.CultureInfo.CurrentCulture) + " rows to " + Path.GetFileName(path), "TextMutedBrush");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or System.Security.SecurityException)
@@ -317,6 +335,12 @@ public partial class DashboardWindow : Window
         ExportStatus.Visibility = Visibility.Visible;
         UpdateLayout();
         UIElementAutomationPeer.CreatePeerForElement(ExportStatus)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+    }
+
+    private void ClearExportStatus()
+    {
+        ExportStatus.Visibility = Visibility.Collapsed;
+        ExportStatus.Text = string.Empty;
     }
 
     private void RefreshChrome()
