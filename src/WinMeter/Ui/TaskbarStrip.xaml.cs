@@ -51,7 +51,9 @@ public partial class TaskbarStrip : Window
     private readonly DispatcherTimer _settle = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private WinEventDelegate? _foregroundProc;
     private IntPtr _foregroundHook;
-    private bool _appBarRegistered;
+    // The window the shell knows as an app bar, kept so the strip can leave the
+    // list with the handle it joined with.
+    private IntPtr _appBar;
     private bool _closed;
     private StripPalette? _palette;
     private readonly Dictionary<TextBlock, string> _levels = new();
@@ -231,7 +233,9 @@ public partial class TaskbarStrip : Window
     // Explorer has lowered for a fullscreen window on its display.
     private bool IsCovered(System.Drawing.Rectangle bar)
     {
-        var display = System.Windows.Forms.Screen.FromHandle(_taskbar).Bounds;
+        // The display under the taskbar's top edge: an auto-hidden taskbar can
+        // lie mostly on a neighbouring display, which FromHandle would pick.
+        var display = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point(bar.Left + bar.Width / 2, bar.Top)).Bounds;
         return StripLayout.Unfit(bar, display) || _fullscreen.Hides(Taskbars.IsLowered(_taskbar));
     }
 
@@ -281,6 +285,17 @@ public partial class TaskbarStrip : Window
         Settle();
     }
 
+    // The strip leaves the shell's app bar list while its window still exists;
+    // by OnClosed WPF has destroyed it. Nothing here cancels the close.
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (!e.Cancel)
+        {
+            RemoveAppBar();
+        }
+    }
+
     protected override void OnClosed(EventArgs e)
     {
         _closed = true;
@@ -291,20 +306,32 @@ public partial class TaskbarStrip : Window
             _foregroundHook = IntPtr.Zero;
         }
 
-        if (_appBarRegistered)
-        {
-            var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>(), Window = new WindowInteropHelper(this).Handle };
-            SHAppBarMessage(AppBarRemove, ref data);
-            _appBarRegistered = false;
-        }
-
+        // A close that skipped OnClosing still names the window it registered.
+        RemoveAppBar();
         base.OnClosed(e);
     }
 
     private void RegisterAppBar(IntPtr handle)
     {
         var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>(), Window = handle, CallbackMessage = AppBarCallbackMessage };
-        _appBarRegistered = SHAppBarMessage(AppBarNew, ref data) != UIntPtr.Zero;
+        // ABM_NEW also fails for a window already on the list, so a failure
+        // keeps the handle: removing one the shell no longer has is harmless.
+        if (SHAppBarMessage(AppBarNew, ref data) != UIntPtr.Zero)
+        {
+            _appBar = handle;
+        }
+    }
+
+    private void RemoveAppBar()
+    {
+        if (_appBar == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>(), Window = _appBar };
+        SHAppBarMessage(AppBarRemove, ref data);
+        _appBar = IntPtr.Zero;
     }
 
     private IntPtr OnShellMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam, ref bool handled)

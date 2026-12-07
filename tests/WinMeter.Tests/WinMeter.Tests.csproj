@@ -25,6 +25,7 @@
     <Compile Include="..\..\src\WinMeter\Ui\StripColors.cs" Link="Linked\StripColors.cs" />
     <Compile Include="..\..\src\WinMeter\Ui\ThemeChoice.cs" Link="Linked\ThemeChoice.cs" />
     <Compile Include="..\..\src\WinMeter\Ui\StripLayout.cs" Link="Linked\StripLayout.cs" />
+    <Compile Include="..\..\src\WinMeter\Ui\TrayEdgeCache.cs" Link="Linked\TrayEdgeCache.cs" />
   </ItemGroup>
 
   <ItemGroup>
