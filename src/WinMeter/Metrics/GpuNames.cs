@@ -137,8 +137,12 @@ internal static class GpuNames
                     return Array.Empty<GpuIdentity>();
                 }
 
-                var result = new List<GpuIdentity>((int)count.NumAdapters);
-                for (var i = 0; i < count.NumAdapters; i++)
+                // The second call reports how many entries it actually filled.
+                // An adapter can go away between the two calls (driver reset,
+                // dock, sleep), and the rest of the buffer is uninitialized.
+                var filled = Math.Min(list.NumAdapters, count.NumAdapters);
+                var result = new List<GpuIdentity>((int)filled);
+                for (var i = 0; i < filled; i++)
                 {
                     var info = Marshal.PtrToStructure<AdapterInfo>(IntPtr.Add(buffer, i * stride));
                     var name = RegistryName(info.Handle);
