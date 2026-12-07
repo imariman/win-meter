@@ -31,6 +31,7 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 
 - **Labeled taskbar strip.** CPU, RAM, GPU, SSD, NET, and — when the machine has them — battery and temperature. Pick which ones to show.
 - **One click to the details.** Click a reading to open its detail screen, or the logo for the home screen.
+- **A shortcut from any app.** <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> opens and closes the home screen. Change it on the home screen.
 - **History you can zoom.** Switch charts between the last minute, 10 minutes, hour, and 24 hours. The 24-hour view shows one-minute averages.
 - **Look back at any moment.** Point to the chart on a detail screen to read the time and value there. The CPU chart also names the program using the most CPU at that moment, and the RAM chart the program holding the most memory.
 - **Per-core CPU and the busiest processes.** See the load on every logical processor, which core is the busiest, and which processes are using the CPU or the memory.
@@ -72,13 +73,17 @@ Start `WinMeter.exe`. A strip appears on the taskbar, just left of the notificat
 | Point to the chart on a detail screen | Show the time and value there. CPU adds the busiest program, RAM the largest |
 | Click the logo or right-click the strip | Open the home screen |
 | <kbd>Esc</kbd> or click elsewhere | Close the dashboard |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>, in any app | Open the home screen by the notification area. Press it again to close the dashboard. |
 
 On the home screen you can:
 
+- see the keyboard shortcut, and **Change** it to two of <kbd>Ctrl</kbd>, <kbd>Alt</kbd>, and <kbd>Shift</kbd> with a key,
 - choose which readings appear on the taskbar,
 - switch the chart range between **1 min**, **10 min**, **1 hour**, and **24 hours**,
 - turn **Start with Windows** on or off,
 - **Exit** WinMeter.
+
+If another app already uses the shortcut, WinMeter keeps running and the home screen says **Shortcut unavailable**. Choose **Change** and press a different one.
 
 The strip hides itself while the taskbar is vertical or auto-hidden.
 
@@ -112,7 +117,7 @@ WinMeter samples once per second on a background thread. It keeps the last hour 
 | Wi-Fi | `wlanapi.dll` signal of that adapter, when it is wireless |
 | This PC | Read-only registry values under `HKLM\HARDWARE` and `HKLM\SOFTWARE\Microsoft\Windows NT` |
 
-Taskbar choices are stored per user under `HKCU\Software\WinMeter`. **Start with Windows** uses the standard `HKCU\...\Run` key.
+Taskbar choices and the keyboard shortcut are stored per user under `HKCU\Software\WinMeter`. The shortcut is registered with `RegisterHotKey` on a message-only window. **Start with Windows** uses the standard `HKCU\...\Run` key.
 
 ## Build from source
 
@@ -145,7 +150,7 @@ dotnet publish src\WinMeter\WinMeter.csproj -c Release -r win-x64 --self-contain
 src/WinMeter/
 ├── App.xaml(.cs)        Entry point, single-instance guard, --once mode
 ├── Metrics/             Sampling: CPU, memory, GPU, temperature, battery, disk, network, processes
-├── Tray/                Wires the sampler to the strip and the dashboard
+├── Tray/                Wires the sampler to the strip and the dashboard; the keyboard shortcut
 ├── Ui/                  Taskbar strip, dashboard window, view model, sparkline
 ├── AutoStart.cs         "Start with Windows" (HKCU Run key)
 └── Format.cs            Byte, rate, and percent formatting

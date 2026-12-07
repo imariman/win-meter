@@ -10,6 +10,7 @@ internal sealed class TrayController : IDisposable
     private readonly DashboardViewModel _model = new();
     private readonly DashboardWindow _dashboard = new();
     private readonly TaskbarStrip _strip = new();
+    private readonly GlobalHotkey _hotkey = new();
     private bool _disposed;
 
     public TrayController(SystemSampler sampler)
@@ -29,11 +30,14 @@ internal sealed class TrayController : IDisposable
             _dashboard.ShowFromMenu();
         };
         _dashboard.Dismissed += (_, _) => _strip.Highlight(null);
+        _hotkey.Pressed += (_, _) => _dashboard.ToggleFromHotkey();
+        _dashboard.ShortcutCard.Hotkey = _hotkey;
         StripPreferences.Changed += OnStripChanged;
     }
 
     public void Start()
     {
+        _hotkey.Start();
         _strip.ApplyVisibility();
         _sampler.Updated += OnSample;
         _sampler.Start();
@@ -49,6 +53,7 @@ internal sealed class TrayController : IDisposable
         _disposed = true;
         _sampler.Updated -= OnSample;
         StripPreferences.Changed -= OnStripChanged;
+        _hotkey.Dispose();
         _strip.Close();
         _dashboard.Close();
     }

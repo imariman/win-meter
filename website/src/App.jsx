@@ -87,7 +87,7 @@ const faqs = [
   ['Does WinMeter collect or send my data?', 'No. WinMeter makes no network calls, has no telemetry and keeps every reading on your machine. It runs as a normal user without administrator rights.'],
   ['Which Windows versions are supported?', 'WinMeter supports 64-bit Windows 10 and Windows 11. The taskbar strip is designed for a horizontal taskbar at the bottom of the screen.'],
   ['Why can’t I see a temperature reading?', 'Temperature appears only when Windows reports an ACPI thermal zone or a supported NVIDIA driver exposes GPU temperature. WinMeter does not install a kernel driver to read per-core CPU temperatures.'],
-  ['Can I choose which metrics appear?', 'Yes. Open the home screen from the logo or by right-clicking the strip. You can toggle individual readings, change chart history between 1 minute, 10 minutes, 1 hour and 24 hours, and control startup with Windows.'],
+  ['Can I choose which metrics appear?', 'Yes. Open the home screen from the logo, by right-clicking the strip, or with Ctrl+Alt+Shift+M from any app. You can toggle individual readings, change chart history between 1 minute, 10 minutes, 1 hour and 24 hours, and control startup with Windows.'],
 ];
 
 function Logo({ size = 34 }) {

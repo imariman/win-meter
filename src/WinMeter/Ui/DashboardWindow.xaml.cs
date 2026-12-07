@@ -52,8 +52,9 @@ public partial class DashboardWindow : Window
         ShowNearCursor();
     }
 
-    public void ShowFromMenu()
+    public void ShowFromMenu(bool byTray = false)
     {
+        _byTray = byTray;
         if (DataContext is DashboardViewModel model)
         {
             model.SetFocus(null);
@@ -77,6 +78,7 @@ public partial class DashboardWindow : Window
             return false;
         }
 
+        _byTray = false;
         if (IsVisible && model.Focus == kind)
         {
             Dismiss();
@@ -267,6 +269,11 @@ public partial class DashboardWindow : Window
 
     private void PlaceNearCursor()
     {
+        if (_byTray && PlaceByTray())
+        {
+            return;
+        }
+
         UpdateLayout();
         var scale = Scale();
         var cursor = System.Windows.Forms.Cursor.Position;
