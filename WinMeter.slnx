@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/WinMeter/WinMeter.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WinMeter.Tests/WinMeter.Tests.csproj" />
+  </Folder>
 </Solution>

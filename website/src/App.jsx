@@ -87,7 +87,7 @@ const faqs = [
   ['Does WinMeter collect or send my data?', 'No. WinMeter makes no network calls, has no telemetry and keeps every reading on your machine. It runs as a normal user without administrator rights.'],
   ['Which Windows versions are supported?', 'WinMeter supports 64-bit Windows 10 and Windows 11. The taskbar strip is designed for a horizontal taskbar at the bottom of the screen.'],
   ['Why can’t I see a temperature reading?', 'Temperature appears only when Windows reports an ACPI thermal zone or a supported NVIDIA driver exposes GPU temperature. WinMeter does not install a kernel driver to read per-core CPU temperatures.'],
-  ['Can I choose which metrics appear?', 'Yes. Open the home screen from the logo or by right-clicking the strip. You can toggle individual readings, change chart history between 1 minute, 10 minutes and 1 hour, and control startup with Windows.'],
+  ['Can I choose which metrics appear?', 'Yes. Open the home screen from the logo or by right-clicking the strip. You can toggle individual readings, change chart history between 1 minute, 10 minutes, 1 hour and 24 hours, and control startup with Windows.'],
 ];
 
 function Logo({ size = 34 }) {
@@ -293,8 +293,8 @@ function App() {
               <article className="feature-card feature-card-wide" data-reveal>
                 <div className="feature-icon"><MousePointer2 size={22} /></div>
                 <h3>One click to the details</h3>
-                <p>Click any taskbar reading to open its detail screen. Switch between the last minute, 10 minutes or a full hour of history.</p>
-                <div className="range-demo" aria-hidden="true"><span className="active">1 min</span><span>10 min</span><span>1 hour</span><div className="range-line"><i /></div></div>
+                <p>Click any taskbar reading to open its detail screen. Look back over the last minute, 10 minutes, hour or day, and point to any moment to see which program was busiest.</p>
+                <div className="range-demo" aria-hidden="true"><span className="active">1 min</span><span>10 min</span><span>1 hour</span><span>24 hours</span><div className="range-line"><i /></div></div>
               </article>
               <article className="feature-card" data-reveal>
                 <div className="feature-icon green"><ShieldCheck size={22} /></div>

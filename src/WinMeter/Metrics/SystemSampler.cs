@@ -17,6 +17,7 @@ internal sealed class SystemSampler : IDisposable
     private const uint StatusInfoLengthMismatch = 0xC0000004;
     private readonly object _gate = new();
     private readonly List<Snapshot> _history = new();
+    private readonly MinuteHistory _minutes = new();
     private readonly PdhReader _disk = new();
     private readonly GpuUsage _gpu = new();
     private readonly GpuMemory _gpuMemory = new();
@@ -51,6 +52,15 @@ internal sealed class SystemSampler : IDisposable
         {
             firstSequence = _published - _history.Count;
             return _history.ToArray();
+        }
+    }
+
+    // One-minute averages for the last day. The last entry is the minute in progress.
+    public Snapshot[] CopyMinutes(out long firstSequence)
+    {
+        lock (_gate)
+        {
+            return _minutes.Copy(out firstSequence);
         }
     }
 
@@ -121,119 +131,135 @@ internal sealed class SystemSampler : IDisposable
                 break;
             }
 
-            var now = DateTime.UtcNow;
-            var elapsed = (now - previousAt).TotalSeconds;
-            previousAt = now;
-            var cpu = ReadCpu();
-            var net = ReadNet();
-            var coreTimes = ReadCoreTimes();
-
-            if (elapsed <= 0 || elapsed > 5 || previousCpu == null || cpu == null || previousNet == null || net == null)
+            try
             {
+                var now = DateTime.UtcNow;
+                var elapsed = (now - previousAt).TotalSeconds;
+                previousAt = now;
+                var cpu = ReadCpu();
+                var net = ReadNet();
+                var coreTimes = ReadCoreTimes();
+
+                if (elapsed <= 0 || elapsed > 5 || previousCpu == null || cpu == null || previousNet == null || net == null)
+                {
+                    previousCpu = cpu;
+                    previousNet = net;
+                    previousCores = coreTimes;
+                    TryCollectDisk();
+                    TryCollectGpu();
+                    _processes.Sample(0, Environment.ProcessorCount);
+                    continue;
+                }
+
+                double cpuPercent = 0;
+                if (cpu.Value.Total > previousCpu.Value.Total && cpu.Value.Busy >= previousCpu.Value.Busy)
+                {
+                    var total = cpu.Value.Total - previousCpu.Value.Total;
+                    var busy = cpu.Value.Busy - previousCpu.Value.Busy;
+                    cpuPercent = Math.Clamp(busy * 100.0 / total, 0, 100);
+                }
+
+                var down = Rate(previousNet.Value.Received, net.Value.Received, elapsed);
+                var up = Rate(previousNet.Value.Sent, net.Value.Sent, elapsed);
+                if (!string.Equals(previousNet.Value.Id, net.Value.Id, StringComparison.Ordinal))
+                {
+                    down = 0;
+                    up = 0;
+                }
+
+                var diskIo = ReadDiskIo();
+                var memory = ReadMemory();
+                var disk = ReadDisk();
+                var adapters = ReadAdapters();
+                var gpuPercent = 0d;
+                foreach (var adapter in adapters)
+                {
+                    if (adapter.Percent > gpuPercent)
+                    {
+                        gpuPercent = adapter.Percent;
+                    }
+                }
+
+                var gpuReady = adapters.Length > 0 || _gpu.HasEngines;
+                if (adapters.Length == 0 && _gpu.HasEngines)
+                {
+                    gpuPercent = ReadGpu();
+                }
+
+                _clock.Collect();
+                var zones = ReadZones();
+                var battery = BatteryReader.Read();
+                var wifi = _wifi.Read(_adapter);
+                var processes = _processes.Sample(elapsed, Environment.ProcessorCount);
+                var gpuProcesses = ReadGpuProcesses();
+                var volumes = ReadVolumes();
+                var snapshot = new Snapshot(
+                    cpuPercent,
+                    memory.Percent,
+                    memory.Used,
+                    memory.Total,
+                    Environment.ProcessorCount,
+                    disk.UsedPercent,
+                    disk.Name,
+                    disk.FreeBytes,
+                    diskIo.Read,
+                    diskIo.Write,
+                    down,
+                    up,
+                    net.Value.Name,
+                    HasDelta: true,
+                    PercentCores(previousCores, coreTimes),
+                    memory.CommitUsed,
+                    memory.CommitLimit,
+                    disk.TotalBytes,
+                    gpuReady,
+                    gpuPercent,
+                    _clock.CurrentMhz,
+                    battery.Present,
+                    battery.Percent,
+                    battery.Charging,
+                    battery.OnAc,
+                    battery.SecondsRemaining,
+                    zones.Length > 0,
+                    zones.Length > 0 ? zones[0].Celsius : 0,
+                    zones.Length > 0 ? zones[0].Name : "",
+                    zones,
+                    adapters,
+                    volumes,
+                    wifi.Signal,
+                    wifi.Ssid,
+                    processes.Cpu,
+                    processes.Memory,
+                    gpuProcesses,
+                    DateTime.UtcNow);
+
                 previousCpu = cpu;
                 previousNet = net;
                 previousCores = coreTimes;
-                TryCollectDisk();
-                TryCollectGpu();
-                _processes.Sample(0, Environment.ProcessorCount);
-                continue;
+                Publish(snapshot);
             }
-
-            double cpuPercent = 0;
-            if (cpu.Value.Total > previousCpu.Value.Total && cpu.Value.Busy >= previousCpu.Value.Busy)
+            catch (Exception ex)
             {
-                var total = cpu.Value.Total - previousCpu.Value.Total;
-                var busy = cpu.Value.Busy - previousCpu.Value.Busy;
-                cpuPercent = Math.Clamp(busy * 100.0 / total, 0, 100);
+                // One bad sample must not stop sampling for good. Start over from fresh
+                // readings on the next tick.
+                Debug.WriteLine(ex);
+                previousCpu = null;
             }
-
-            var down = Rate(previousNet.Value.Received, net.Value.Received, elapsed);
-            var up = Rate(previousNet.Value.Sent, net.Value.Sent, elapsed);
-            if (!string.Equals(previousNet.Value.Id, net.Value.Id, StringComparison.Ordinal))
-            {
-                down = 0;
-                up = 0;
-            }
-
-            var diskIo = ReadDiskIo();
-            var memory = ReadMemory();
-            var disk = ReadDisk();
-            var adapters = ReadAdapters();
-            var gpuPercent = 0d;
-            foreach (var adapter in adapters)
-            {
-                if (adapter.Percent > gpuPercent)
-                {
-                    gpuPercent = adapter.Percent;
-                }
-            }
-
-            var gpuReady = adapters.Length > 0 || _gpu.HasEngines;
-            if (adapters.Length == 0 && _gpu.HasEngines)
-            {
-                gpuPercent = ReadGpu();
-            }
-
-            _clock.Collect();
-            var zones = ReadZones();
-            var battery = BatteryReader.Read();
-            var wifi = _wifi.Read(_adapter);
-            var processes = _processes.Sample(elapsed, Environment.ProcessorCount);
-            var volumes = ReadVolumes();
-            var snapshot = new Snapshot(
-                cpuPercent,
-                memory.Percent,
-                memory.Used,
-                memory.Total,
-                Environment.ProcessorCount,
-                disk.UsedPercent,
-                disk.Name,
-                disk.FreeBytes,
-                diskIo.Read,
-                diskIo.Write,
-                down,
-                up,
-                net.Value.Name,
-                HasDelta: true,
-                PercentCores(previousCores, coreTimes),
-                memory.CommitUsed,
-                memory.CommitLimit,
-                disk.TotalBytes,
-                gpuReady,
-                gpuPercent,
-                _clock.CurrentMhz,
-                battery.Present,
-                battery.Percent,
-                battery.Charging,
-                battery.OnAc,
-                battery.SecondsRemaining,
-                zones.Length > 0,
-                zones.Length > 0 ? zones[0].Celsius : 0,
-                zones.Length > 0 ? zones[0].Name : "",
-                zones,
-                adapters,
-                volumes,
-                wifi.Signal,
-                wifi.Ssid,
-                processes.Cpu,
-                processes.Memory);
-
-            previousCpu = cpu;
-            previousNet = net;
-            previousCores = coreTimes;
-            Publish(snapshot);
         }
     }
 
     private void Publish(Snapshot snapshot)
     {
+        // History keeps only the busiest program of each kind, so a point on the chart
+        // can still name it.
         var archived = snapshot with
         {
             Zones = Array.Empty<ThermalZone>(),
             Adapters = Array.Empty<GpuAdapter>(),
             Volumes = Array.Empty<DiskVolume>(),
-            TopCpu = Array.Empty<ProcessLoad>(),
-            TopMemory = Array.Empty<ProcessLoad>()
+            TopCpu = ProcessGroups.Busiest(snapshot.TopCpu, byCpu: true),
+            TopMemory = ProcessGroups.Busiest(snapshot.TopMemory, byCpu: false),
+            TopGpu = ProcessGroups.Busiest(snapshot.TopGpu)
         };
         lock (_gate)
         {
@@ -244,6 +270,8 @@ internal sealed class SystemSampler : IDisposable
             {
                 _history.RemoveAt(0);
             }
+
+            _minutes.Add(snapshot);
         }
 
         Updated?.Invoke(this, snapshot);
@@ -285,6 +313,20 @@ internal sealed class SystemSampler : IDisposable
         {
             Debug.WriteLine(ex);
             return Array.Empty<GpuAdapter>();
+        }
+    }
+
+    // Reuses this second's GPU read and the process list's names, so it adds no query of its own.
+    private GpuProcessLoad[] ReadGpuProcesses()
+    {
+        try
+        {
+            return _gpu.ReadProcesses(_processes.Names, 5);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex);
+            return Array.Empty<GpuProcessLoad>();
         }
     }
 

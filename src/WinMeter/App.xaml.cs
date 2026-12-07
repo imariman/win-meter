@@ -139,7 +139,8 @@ public partial class App : Application
             + " gpus=" + sample.Adapters.Length
             + " wifi=" + sample.WifiSignal
             + " volumes=" + sample.Volumes.Length
-            + " top=" + (sample.TopCpu.Length == 0 ? "-" : sample.TopCpu[0].Name));
+            + " top=" + (sample.TopCpu.Length == 0 ? "-" : sample.TopCpu[0].Name)
+            + " topGpu=" + (sample.TopGpu.Length == 0 ? "-" : sample.TopGpu[0].Name));
         return 0;
     }
 

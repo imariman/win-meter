@@ -136,7 +136,7 @@ svg { flex-shrink: 0; }
 .feature-icon.amber { color: var(--amber); border-color: rgba(250,204,21,0.18); background: rgba(250,204,21,0.07); }
 .feature-card h3, .step-card h3 { margin: 0 0 11px; font-size: 21px; letter-spacing: -0.025em; font-weight: 600; }
 .feature-card > p, .step-card > p { margin: 0; color: var(--text-soft); font-size: 14px; line-height: 1.7; }
-.range-demo { position: absolute; width: 37%; right: 28px; top: 50%; transform: translateY(-50%); padding: 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; border: 1px solid var(--border); border-radius: 11px; background: #111a29; }
+.range-demo { position: absolute; width: 37%; right: 28px; top: 50%; transform: translateY(-50%); padding: 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; border: 1px solid var(--border); border-radius: 11px; background: #111a29; }
 .range-demo > span { padding: 8px 4px; border-radius: 6px; color: var(--text-muted); font-family: var(--font-mono); font-size: 9px; text-align: center; }
 .range-demo > span.active { background: #24344b; color: #dbeafe; }
 .range-line { grid-column: 1 / -1; position: relative; height: 85px; margin-top: 8px; overflow: hidden; border-radius: 6px; background: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgba(148,163,184,0.07) 28px); }
