@@ -26,6 +26,8 @@ public partial class DashboardWindow : Window
     private const int ThemeChangedMessage = 0x031A;
     private const int HighContrastSetting = 0x0043; // SPI_SETHIGHCONTRAST
     private const string AccentKey = "FocusAccentBrush";
+    private const double LargestHomeList = 520;
+    private const double SmallestHomeList = 200;
 
     private bool _allowDeactivate;
     private DateTime _hiddenAt = DateTime.MinValue;
@@ -609,6 +611,7 @@ public partial class DashboardWindow : Window
         var scale = Scale();
         var cursor = System.Windows.Forms.Cursor.Position;
         var area = System.Windows.Forms.Screen.FromPoint(cursor).WorkingArea;
+        FitHome(area.Height / scale.Y);
         var width = ActualWidth > 1 ? ActualWidth : Width;
         var height = ActualHeight > 1 ? ActualHeight : 420;
         var x = cursor.X / scale.X - width + 28;
@@ -640,6 +643,24 @@ public partial class DashboardWindow : Window
 
         Left = x;
         Top = y;
+    }
+
+    // The home screen's list is at most 520 high, and less on a short work area, such as
+    // 1920 x 1080 at 150%: it scrolls, and the footer stays above the taskbar.
+    private void FitHome(double areaHeight)
+    {
+        if (HomeScroll.Visibility != Visibility.Visible || ActualHeight <= 1)
+        {
+            return;
+        }
+
+        var rest = ActualHeight - HomeScroll.ActualHeight;
+        var fit = Math.Clamp(Math.Floor(areaHeight - 16 - rest), SmallestHomeList, LargestHomeList);
+        if (Math.Abs(fit - HomeScroll.MaxHeight) >= 1)
+        {
+            HomeScroll.MaxHeight = fit;
+            UpdateLayout();
+        }
     }
 
     private (double X, double Y) Scale()
