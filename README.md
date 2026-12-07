@@ -54,13 +54,13 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 
 ### winget (pending)
 
+> [!IMPORTANT]
+> Pending: WinMeter is not in the winget repository yet, so the command below finds nothing until the package is accepted.
+> Use the download above for now. The manifests are in [`packaging/winget`](packaging/winget).
+
 ```powershell
 winget install imariman.WinMeter
 ```
-
-> [!IMPORTANT]
-> Pending: WinMeter is not in the winget repository yet, so this command finds nothing until the package is accepted.
-> The manifests are in [`packaging/winget`](packaging/winget).
 
 ## Usage
 
