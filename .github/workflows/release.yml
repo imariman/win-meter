@@ -25,3 +25,17 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: publish/WinMeter.exe
+
+      # Writes the winget manifests for this release from the executable above and keeps them
+      # with the run. Nothing is submitted to microsoft/winget-pkgs. See packaging/winget/README.md.
+      - name: Write winget manifests
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: ./packaging/winget/Update-WingetManifest.ps1 -Version $env:TAG -InstallerPath publish/WinMeter.exe -OutputPath winget-manifests
+
+      - name: Keep the winget manifests with the run
+        uses: actions/upload-artifact@v4
+        with:
+          name: winget-manifests-${{ github.ref_name }}
+          path: winget-manifests

@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+
+PackageIdentifier: imariman.WinMeter
+PackageVersion: 0.3.1
+PackageLocale: en-US
+Publisher: Metehan Arıman
+PublisherUrl: https://github.com/imariman
+PublisherSupportUrl: https://github.com/imariman/win-meter/issues
+Author: Metehan Arıman
+PackageName: WinMeter
+PackageUrl: https://imariman.github.io/win-meter/
+License: MIT
+LicenseUrl: https://github.com/imariman/win-meter/blob/master/LICENSE
+Copyright: Copyright (c) 2026 Metehan Arıman
+ShortDescription: Live CPU, memory, GPU, disk, network, battery, and temperature readings on the Windows taskbar.
+Description: |-
+  WinMeter is a tiny, portable system monitor that sits beside the clock.
+  A labeled strip on the taskbar shows CPU, RAM, GPU, SSD, NET, and, when the machine has them, battery and temperature.
+  Click a reading to open its detail screen: history charts, per-core CPU load, the busiest processes, graphics memory per adapter, and every fixed drive.
+  It runs as a normal user, needs no admin rights, makes no network calls, and keeps every reading on your machine.
+Moniker: winmeter
+Tags:
+- battery
+- cpu
+- disk
+- gpu
+- hardware-monitor
+- memory
+- network
+- open-source
+- portable
+- ram
+- system-monitor
+- taskbar
+- temperature
+ReleaseNotesUrl: https://github.com/imariman/win-meter/releases/tag/v0.3.1
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0
