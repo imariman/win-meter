@@ -1,11 +1,15 @@
 using System;
+using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using WinMeter.Metrics;
 
 namespace WinMeter.Ui;
 
@@ -28,8 +32,12 @@ public partial class DashboardWindow : Window
     private DateTime _suppressDismissUntil;
     private int _dialogs;
     private ProcessTarget? _menuTarget;
+    private bool _exporting;
 
     public event EventHandler? Dismissed;
+
+    // Per-second samples of the last hour and one-minute averages of the last day, for Export history.
+    internal Func<(Snapshot[] Seconds, Snapshot[] Minutes)>? HistorySource { get; set; }
 
     public DashboardWindow()
     {
@@ -58,6 +66,13 @@ public partial class DashboardWindow : Window
 
     public void ShowFromMenu()
     {
+        // The save dialog is modal to the dashboard; the strip stays clickable meanwhile.
+        if (_exporting)
+        {
+            return;
+        }
+
+        ClearExportStatus();
         if (DataContext is DashboardViewModel model)
         {
             model.SetFocus(null);
@@ -76,11 +91,12 @@ public partial class DashboardWindow : Window
 
     public bool ShowMeter(MeterKind kind)
     {
-        if (DataContext is not DashboardViewModel model)
+        if (DataContext is not DashboardViewModel model || _exporting)
         {
             return false;
         }
 
+        ClearExportStatus();
         if (IsVisible && model.Focus == kind)
         {
             // The dashboard stays up while one of its dialogs is open, and so does the highlight.
@@ -181,8 +197,9 @@ public partial class DashboardWindow : Window
 
     private void Dismiss()
     {
-        // A dialog owned by the dashboard takes activation from it. Stay up behind it.
-        if (!IsVisible || _dialogs > 0)
+        // A dialog owned by the dashboard, the save dialog included, takes activation
+        // from it. Stay up behind it, and until the export has its result.
+        if (!IsVisible || _dialogs > 0 || _exporting)
         {
             return;
         }
@@ -195,6 +212,7 @@ public partial class DashboardWindow : Window
     private void ShowNearCursor()
     {
         _allowDeactivate = false;
+        ClearExportStatus();
         _suppressDismissUntil = DateTime.UtcNow.AddMilliseconds(500);
         PlaceNearCursor();
         Show();
@@ -258,6 +276,81 @@ public partial class DashboardWindow : Window
     private void Exit_Click(object sender, RoutedEventArgs e)
     {
         System.Windows.Application.Current?.Shutdown();
+    }
+
+    private async void Export_Click(object sender, RoutedEventArgs e)
+    {
+        if (HistorySource == null || _exporting)
+        {
+            return;
+        }
+
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Export history",
+            FileName = HistoryExport.DefaultFileName(DateTime.Now),
+            DefaultExt = ".csv",
+            AddExtension = true,
+            Filter = "CSV files (*.csv)|*.csv|All files (*.*)|*.*",
+            OverwritePrompt = true,
+            DefaultDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+        };
+
+        // Until the file is written: the dashboard stays open and in place, and the strip
+        // cannot switch it to a detail view, where the result would not be seen.
+        _exporting = true;
+        try
+        {
+            ClearExportStatus();
+            var chosen = dialog.ShowDialog(this);
+
+            // Take the focus back, so clicking elsewhere closes the dashboard as usual.
+            if (IsVisible && !IsActive)
+            {
+                Activate();
+            }
+
+            if (chosen == true)
+            {
+                await SaveAsync(dialog.FileName);
+            }
+        }
+        finally
+        {
+            _exporting = false;
+        }
+    }
+
+    private async Task SaveAsync(string path)
+    {
+        // Copy here, write on a pool thread: a slow, network or OneDrive folder must not
+        // stall this dispatcher, which also runs the strip's updates.
+        var (seconds, minutes) = HistorySource!();
+        ShowExportStatus("Saving\u2026", "TextMutedBrush");
+        try
+        {
+            var rows = await Task.Run(() => HistoryExport.Save(path, seconds, minutes));
+            ShowExportStatus("Saved " + rows.ToString("N0", System.Globalization.CultureInfo.CurrentCulture) + " rows to " + Path.GetFileName(path), "TextMutedBrush");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or System.Security.SecurityException)
+        {
+            ShowExportStatus("Could not save the history. " + ex.Message, "CriticalBrush");
+        }
+    }
+
+    private void ShowExportStatus(string text, string brushKey)
+    {
+        ExportStatus.Text = text;
+        ExportStatus.Foreground = (Brush)FindResource(brushKey);
+        ExportStatus.Visibility = Visibility.Visible;
+        UpdateLayout();
+        UIElementAutomationPeer.CreatePeerForElement(ExportStatus)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+    }
+
+    private void ClearExportStatus()
+    {
+        ExportStatus.Visibility = Visibility.Collapsed;
+        ExportStatus.Text = string.Empty;
     }
 
     private void Breakdown_ContextMenuOpening(object sender, System.Windows.Controls.ContextMenuEventArgs e)

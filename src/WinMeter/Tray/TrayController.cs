@@ -17,6 +17,7 @@ internal sealed class TrayController : IDisposable
     {
         _sampler = sampler;
         _dashboard.DataContext = _model;
+        _dashboard.HistorySource = _sampler.CopyBoth;
 
         _strips.OpenRequested += (_, _) =>
         {
