@@ -433,7 +433,7 @@
                 </StackPanel>
             </Border>
 
-            <ScrollViewer MaxHeight="520" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="{Binding ShowingAll, Converter={StaticResource Show}}">
+            <ScrollViewer x:Name="HomeScroll" MaxHeight="520" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="{Binding ShowingAll, Converter={StaticResource Show}}">
             <StackPanel>
             <Border Style="{StaticResource Card}">
                 <StackPanel>

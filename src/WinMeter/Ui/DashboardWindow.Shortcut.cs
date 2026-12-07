@@ -36,6 +36,7 @@ public partial class DashboardWindow
         UpdateLayout();
         var scale = Scale();
         var area = System.Windows.Forms.Screen.FromHandle(taskbar).WorkingArea;
+        FitHome(area.Height / scale.Y);
         var width = ActualWidth > 1 ? ActualWidth : Width;
         var height = ActualHeight > 1 ? ActualHeight : 420;
         var left = area.Left / scale.X;
