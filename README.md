@@ -31,7 +31,8 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 
 - **Labeled taskbar strip.** CPU, RAM, GPU, SSD, NET, and — when the machine has them — battery and temperature. Pick which ones to show.
 - **One click to the details.** Click a reading to open its detail screen, or the logo for the home screen.
-- **History you can zoom.** Switch charts between the last minute, the last 10 minutes, and the last hour.
+- **History you can zoom.** Switch charts between the last minute, 10 minutes, hour, and 24 hours. The 24-hour view shows one-minute averages.
+- **See what caused a spike.** Point to the chart on a detail screen to read the time and value there. For CPU and RAM it also names the busiest process at that moment.
 - **Per-core CPU and the busiest processes.** See the load on every logical processor, which core is the busiest, and which processes are using the CPU or the memory.
 - **Graphics memory, per adapter.** Dedicated memory sits with the GPU load. Each adapter gets its own row.
 - **Every fixed drive.** The strip follows the system drive. The detail lists the others.
@@ -68,13 +69,14 @@ Start `WinMeter.exe`. A strip appears on the taskbar, just left of the notificat
 | Action | Result |
 | --- | --- |
 | Click a reading | Open its detail screen. Click it again to close. |
+| Point to the chart on a detail screen | Show the time and value there, and for CPU and RAM the busiest process |
 | Click the logo or right-click the strip | Open the home screen |
 | <kbd>Esc</kbd> or click elsewhere | Close the dashboard |
 
 On the home screen you can:
 
 - choose which readings appear on the taskbar,
-- switch the chart range between **1 min**, **10 min**, and **1 hour**,
+- switch the chart range between **1 min**, **10 min**, **1 hour**, and **24 hours**,
 - turn **Start with Windows** on or off,
 - **Exit** WinMeter.
 
@@ -93,7 +95,7 @@ Rates are in bytes per second. If there is no console to write to, the line goes
 
 ## How it works
 
-WinMeter samples once per second on a background thread and keeps up to an hour of samples in memory.
+WinMeter samples once per second on a background thread. It keeps the last hour of samples and one-minute averages for the last 24 hours, in memory only. Each sample keeps the process that used the most CPU and the one that used the most memory. Each minute keeps the processes with the highest average.
 
 | Metric | Source |
 | --- | --- |
@@ -159,6 +161,8 @@ Pushing a tag that starts with `v` (for example `v0.2.0`) runs the [release work
 - Disk throughput is the total across physical disks. Free space is listed per fixed drive, and the strip follows the system drive.
 - Network throughput follows one adapter: the one that carries the default route. Wi-Fi signal is added when that adapter is wireless.
 - The strip is placed for a horizontal taskbar at the bottom of the screen.
+- History is not saved. It starts over when WinMeter restarts or the PC restarts.
+- Only the CPU and RAM charts name a process. The other charts show the time and value only.
 
 ## Contributing
 

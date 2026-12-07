@@ -86,7 +86,8 @@ internal sealed class TrayController : IDisposable
             }
 
             var history = _sampler.CopyHistory(out var firstSequence);
-            _model.Apply(snapshot, history, firstSequence);
+            var minutes = _sampler.CopyMinutes(out var firstMinute);
+            _model.Apply(snapshot, history, firstSequence, minutes, firstMinute);
             _strip.Apply(snapshot);
         }));
     }

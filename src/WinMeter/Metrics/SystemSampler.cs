@@ -17,6 +17,7 @@ internal sealed class SystemSampler : IDisposable
     private const uint StatusInfoLengthMismatch = 0xC0000004;
     private readonly object _gate = new();
     private readonly List<Snapshot> _history = new();
+    private readonly MinuteHistory _minutes = new();
     private readonly PdhReader _disk = new();
     private readonly GpuUsage _gpu = new();
     private readonly GpuMemory _gpuMemory = new();
@@ -51,6 +52,15 @@ internal sealed class SystemSampler : IDisposable
         {
             firstSequence = _published - _history.Count;
             return _history.ToArray();
+        }
+    }
+
+    // One-minute averages for the last day. The last entry is the minute in progress.
+    public Snapshot[] CopyMinutes(out long firstSequence)
+    {
+        lock (_gate)
+        {
+            return _minutes.Copy(out firstSequence);
         }
     }
 
@@ -216,7 +226,8 @@ internal sealed class SystemSampler : IDisposable
                 wifi.Signal,
                 wifi.Ssid,
                 processes.Cpu,
-                processes.Memory);
+                processes.Memory,
+                DateTime.Now);
 
             previousCpu = cpu;
             previousNet = net;
@@ -227,13 +238,15 @@ internal sealed class SystemSampler : IDisposable
 
     private void Publish(Snapshot snapshot)
     {
+        // History keeps only the busiest process of each kind, so a spike on the chart
+        // can still name what caused it.
         var archived = snapshot with
         {
             Zones = Array.Empty<ThermalZone>(),
             Adapters = Array.Empty<GpuAdapter>(),
             Volumes = Array.Empty<DiskVolume>(),
-            TopCpu = Array.Empty<ProcessLoad>(),
-            TopMemory = Array.Empty<ProcessLoad>()
+            TopCpu = Busiest(snapshot.TopCpu),
+            TopMemory = Busiest(snapshot.TopMemory)
         };
         lock (_gate)
         {
@@ -244,9 +257,16 @@ internal sealed class SystemSampler : IDisposable
             {
                 _history.RemoveAt(0);
             }
+
+            _minutes.Add(snapshot);
         }
 
         Updated?.Invoke(this, snapshot);
+    }
+
+    private static ProcessLoad[] Busiest(ProcessLoad[] ranked)
+    {
+        return ranked.Length > 0 ? new[] { ranked[0] } : Array.Empty<ProcessLoad>();
     }
 
     private void TryCollectDisk()

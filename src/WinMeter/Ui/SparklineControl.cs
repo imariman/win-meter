@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace WinMeter.Ui;
@@ -37,6 +38,37 @@ public class SparklineControl : FrameworkElement
         typeof(SparklineControl),
         new FrameworkPropertyMetadata(0L, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty ProbesProperty = DependencyProperty.Register(
+        nameof(Probes),
+        typeof(bool),
+        typeof(SparklineControl),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    private double _pointerX = double.NaN;
+    private int _probe = -1;
+    private double _probeX;
+
+    public SparklineControl()
+    {
+        IsVisibleChanged += (_, _) =>
+        {
+            if (!IsVisible)
+            {
+                Leave();
+            }
+        };
+    }
+
+    // Raised with the index in Values of the sample under the pointer, or -1 when there is none.
+    public event EventHandler<int>? Probed;
+
+    // Follow the pointer: mark the sample under it and raise Probed.
+    public bool Probes
+    {
+        get => (bool)GetValue(ProbesProperty);
+        set => SetValue(ProbesProperty, value);
+    }
+
     public IReadOnlyList<double>? Values
     {
         get => (IReadOnlyList<double>?)GetValue(ValuesProperty);
@@ -69,6 +101,64 @@ public class SparklineControl : FrameworkElement
         set => SetValue(OriginProperty, value);
     }
 
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        if (Probes)
+        {
+            _pointerX = e.GetPosition(this).X;
+            UpdateProbe(false);
+        }
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        Leave();
+    }
+
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (!double.IsNaN(_pointerX) && (e.Property == ValuesProperty || e.Property == CapacityProperty || e.Property == OriginProperty))
+        {
+            // New samples scroll the chart under a pointer that has not moved.
+            UpdateProbe(true);
+        }
+    }
+
+    private void Leave()
+    {
+        if (double.IsNaN(_pointerX) && _probe < 0)
+        {
+            return;
+        }
+
+        _pointerX = double.NaN;
+        UpdateProbe(false);
+    }
+
+    private void UpdateProbe(bool samplesChanged)
+    {
+        var index = -1;
+        var x = 0d;
+        var values = Values;
+        if (Probes && !double.IsNaN(_pointerX) && values != null)
+        {
+            index = SparklinePlot.Nearest(values, Capacity, Origin, ActualWidth, _pointerX, out x);
+        }
+
+        if (!samplesChanged && index == _probe && x == _probeX)
+        {
+            return;
+        }
+
+        _probe = index;
+        _probeX = x;
+        InvalidateVisual();
+        Probed?.Invoke(this, index);
+    }
+
     protected override void OnRender(DrawingContext context)
     {
         base.OnRender(context);
@@ -77,6 +167,12 @@ public class SparklineControl : FrameworkElement
         if (width <= 1 || height <= 1)
         {
             return;
+        }
+
+        if (Probes)
+        {
+            // Lets the empty part of the chart take the pointer too.
+            context.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, width, height));
         }
 
         context.DrawLine(GridPen, new Point(0, height - 1), new Point(width, height - 1));
@@ -143,7 +239,20 @@ public class SparklineControl : FrameworkElement
         halo.Opacity = 0.25;
         context.DrawEllipse(halo, null, marker, 5, 5);
         context.DrawEllipse(Stroke, null, marker, 2.5, 2.5);
+
+        if (_probe >= 0 && _probe < values.Count)
+        {
+            var x = Math.Round(Math.Clamp(_probeX, 0, width)) + 0.5;
+            var y = height - 1 - (Math.Clamp(values[_probe], 0, max) / max) * (height - 2);
+            context.DrawLine(ProbePen, new Point(x, 0), new Point(x, height - 1));
+            context.DrawEllipse(halo, null, new Point(x, y), 5, 5);
+            context.DrawEllipse(Stroke, ProbeRing, new Point(x, y), 3, 3);
+        }
     }
+
+    private static readonly Pen ProbePen = Frozen(new Pen(new SolidColorBrush(Color.FromArgb(90, 255, 255, 255)), 1));
+
+    private static readonly Pen ProbeRing = Frozen(new Pen(new SolidColorBrush(Color.FromRgb(0x17, 0x21, 0x36)), 1.5));
 
     private static readonly Pen GridPen = Frozen(new Pen(new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)), 1));
 
