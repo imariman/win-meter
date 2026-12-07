@@ -38,6 +38,7 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 - **Every fixed drive.** The strip follows the system drive. The detail lists the others.
 - **Wi-Fi signal** when the active adapter is wireless.
 - **At-a-glance warnings.** Readings turn amber at 75% and red at 90%. Temperature uses the same marks at 75° and 90°. Battery turns amber under 30% and red at 15% while it is unplugged. The dashboard labels them *High* or *Critical* so color is never the only signal.
+- **Heat alert.** A Windows notification when the temperature stays at 90 °C or above for 2 minutes. It names the sensor, and clicking it opens the temperature details. Turn it off with **Warn when hot**.
 - **This PC at a glance.** Model, processor, memory, graphics adapter, and Windows version on the home screen.
 - **Portable single file.** One self-contained `WinMeter.exe` with the .NET runtime bundled. Nothing to install.
 - **No elevation, no telemetry.** Runs as a normal user, makes no network calls, and keeps every reading on your machine.
@@ -78,9 +79,18 @@ On the home screen you can:
 - choose which readings appear on the taskbar,
 - switch the chart range between **1 min**, **10 min**, **1 hour**, and **24 hours**,
 - turn **Start with Windows** on or off,
+- turn **Warn when hot** on or off (shown only when Windows reports a temperature),
 - **Exit** WinMeter.
 
 The strip hides itself while the taskbar is vertical or auto-hidden.
+
+### Heat alert
+
+When the hottest sensor reads 90 °C or more for 2 minutes in a row, WinMeter shows one Windows notification that names the sensor, for example *TZ01 has been at 90 °C or above for 2 minutes*. Click it to open the temperature details. A warning icon stays in the notification area until you click it or the machine cools down.
+
+There is no second notification until the temperature has stayed below 80 °C for a minute. A dip below 90 °C, a missing reading, or a gap in sampling (sleep, for example) starts the 2-minute count over.
+
+**Warn when hot** is on by default. The switch sits on the home screen next to **Start with Windows** and only appears when Windows reports a temperature.
 
 ### Command line
 
@@ -112,7 +122,7 @@ WinMeter samples once per second on a background thread. It keeps the last hour 
 | Wi-Fi | `wlanapi.dll` signal of that adapter, when it is wireless |
 | This PC | Read-only registry values under `HKLM\HARDWARE` and `HKLM\SOFTWARE\Microsoft\Windows NT` |
 
-Taskbar choices are stored per user under `HKCU\Software\WinMeter`. **Start with Windows** uses the standard `HKCU\...\Run` key.
+Taskbar choices and **Warn when hot** are stored per user under `HKCU\Software\WinMeter`. **Start with Windows** uses the standard `HKCU\...\Run` key.
 
 ## Build from source
 

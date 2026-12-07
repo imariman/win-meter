@@ -232,6 +232,11 @@ public partial class DashboardWindow : Window
         AutoStart.Set(StartupBox.IsChecked == true);
     }
 
+    private void HeatAlert_Click(object sender, RoutedEventArgs e)
+    {
+        AlertPreferences.SetWarnWhenHot(HeatAlertBox.IsChecked == true);
+    }
+
     private void Exit_Click(object sender, RoutedEventArgs e)
     {
         System.Windows.Application.Current?.Shutdown();
@@ -249,6 +254,7 @@ public partial class DashboardWindow : Window
         PaintRange(RangeHourButton, model.RangeSeconds == 3600);
         PaintRange(RangeDayButton, model.RangeSeconds == 86400);
         StartupBox.IsChecked = AutoStart.IsEnabled();
+        HeatAlertBox.IsChecked = AlertPreferences.WarnWhenHot;
     }
 
     private static void PaintRange(System.Windows.Controls.Button button, bool selected)
