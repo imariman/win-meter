@@ -61,10 +61,10 @@ public class MinuteHistoryTests
         var history = new MinuteHistory();
         for (var s = 0; s < 60; s++)
         {
-            // The game is busier while it runs, but only for 20 seconds; the browser's two
-            // processes add up to more over the minute.
+            // The game is busier while it runs, but only for 15 seconds. Chrome counts as its
+            // busiest process each second, 30%, not 30% + 15%.
             var sample = At(Utc(10, 0, s), 10);
-            history.Add(s < 20
+            history.Add(s < 15
                 ? sample.WithGpu(("game", 60))
                 : sample.WithGpu(("chrome (4120)", 30), ("chrome (7788)", 15)));
         }
@@ -73,8 +73,25 @@ public class MinuteHistoryTests
 
         var leader = Assert.Single(minute.TopGpu);
         Assert.Equal("chrome", leader.Name);
-        Assert.Equal(30, leader.Percent, 6);
+        Assert.Equal(22.5, leader.Percent, 6);
         Assert.Equal(0, leader.Pid);
+    }
+
+    [Fact]
+    public void AveragesTheGpuProgramOverTheSamplesWhereTheGpuWasReady()
+    {
+        var history = new MinuteHistory();
+        for (var s = 0; s < 60; s++)
+        {
+            // Half the minute the GPU reading is unavailable, but a process list came along.
+            var sample = At(Utc(10, 0, s), 10).WithGpu(("game", 40)) with { GpuPercent = 40 };
+            history.Add(s < 30 ? sample with { GpuReady = false, GpuPercent = 0 } : sample);
+        }
+
+        var minute = Assert.Single(history.Copy(out _));
+
+        Assert.Equal(40, minute.GpuPercent);
+        Assert.Equal(40, minute.TopGpu[0].Percent, 6);
     }
 
     [Fact]

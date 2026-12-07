@@ -17,13 +17,51 @@ public class GpuEnginesTests
     };
 
     [Theory]
+    [InlineData(@"\GPU Engine(pid_1234_luid_0x00000000_0x00015b36_phys_0_eng_0_engtype_3D)\Utilization Percentage", 1234)]
     [InlineData("pid_1234_luid_0x00000000_0x00015b36_phys_0_eng_0_engtype_3D", 1234)]
-    [InlineData("PID_7_luid_0x0_0x1_phys_0_eng_3_engtype_Copy", 7)]
-    [InlineData("luid_0x00000000_0x00015b36_phys_0_eng_0_engtype_3D", 0)]
-    [InlineData("pid__luid_0x0", 0)]
-    public void PidIsReadFromTheStartOfTheInstance(string instance, int pid)
+    [InlineData(@"\GPU Engine(PID_7_luid_0x0_0x1_phys_0_eng_3_engtype_Copy)\Utilization Percentage", 7)]
+    // Translated names may hold parentheses of their own, before and after the instance.
+    [InlineData(@"\GPU-Engine (Grafik)(pid_42_luid_0x0_0x1_phys_0_eng_0_engtype_3D)\Auslastung (%)", 42)]
+    [InlineData(@"\Moteur GPU(pid_9_luid_0x0_0x1_phys_0_eng_0_engtype_3D)\Utilisation (pid_1_x)", 9)]
+    [InlineData(@"\GPU Engine(luid_0x00000000_0x00015b36_phys_0_eng_0_engtype_3D)\Utilization Percentage", 0)]
+    [InlineData(@"\GPU Engine(pid__luid_0x0_0x1_phys_0_eng_0_engtype_3D)\Utilization Percentage", 0)]
+    [InlineData(@"\GPU Engine(pid_12)\Utilization Percentage", 0)]
+    [InlineData(@"\GPU Engine(rapid_5_luid_0x0_0x1_phys_0_eng_0_engtype_3D)\Utilization Percentage", 0)]
+    public void PidIsReadFromTheStartOfTheInstance(string path, int pid)
     {
-        Assert.Equal(pid, GpuEngines.Pid(instance));
+        Assert.Equal(pid, GpuEngines.Pid(path));
+    }
+
+    [Fact]
+    public void ARefreshKeepsListedCountersAndChangesOnlyTheRest()
+    {
+        const string kept = @"\GPU Engine(pid_1_luid_0x0_0x1_phys_0_eng_0_engtype_3D)\Utilization Percentage";
+        const string gone = @"\GPU Engine(pid_2_luid_0x0_0x1_phys_0_eng_0_engtype_3D)\Utilization Percentage";
+        const string added = @"\GPU Engine(pid_3_luid_0x0_0x1_phys_0_eng_4_engtype_VideoDecode)\Utilization Percentage";
+        const string unused = @"\GPU Engine(pid_3_luid_0x0_0x1_phys_0_eng_10_engtype_GDI)\Utilization Percentage";
+
+        var changes = GpuEngines.Changes(new[] { kept, gone }, new[] { kept.ToUpperInvariant(), added, unused, added });
+
+        Assert.Equal(new[] { gone }, changes.Gone);
+        Assert.Equal(new[] { added }, changes.Added);
+    }
+
+    [Fact]
+    public void TheFirstRefreshAddsEveryUsefulCounterAndAnEmptyListRemovesAll()
+    {
+        var paths = new[]
+        {
+            @"\GPU Engine(pid_1_luid_0x0_0x1_phys_0_eng_0_engtype_3D)\Utilization Percentage",
+            @"\GPU Engine(pid_1_luid_0x0_0x1_phys_0_eng_2_engtype_Copy)\Utilization Percentage"
+        };
+
+        var first = GpuEngines.Changes(Array.Empty<string>(), paths);
+        var none = GpuEngines.Changes(paths, Array.Empty<string>());
+
+        Assert.Empty(first.Gone);
+        Assert.Equal(paths, first.Added);
+        Assert.Equal(paths.OrderBy(p => p), none.Gone.OrderBy(p => p));
+        Assert.Empty(none.Added);
     }
 
     [Theory]
