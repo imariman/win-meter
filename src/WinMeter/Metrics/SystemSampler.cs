@@ -191,6 +191,7 @@ internal sealed class SystemSampler : IDisposable
                 var battery = BatteryReader.Read();
                 var wifi = _wifi.Read(_adapter);
                 var processes = _processes.Sample(elapsed, Environment.ProcessorCount);
+                var gpuProcesses = ReadGpuProcesses();
                 var volumes = ReadVolumes();
                 var snapshot = new Snapshot(
                     cpuPercent,
@@ -229,6 +230,7 @@ internal sealed class SystemSampler : IDisposable
                     wifi.Ssid,
                     processes.Cpu,
                     processes.Memory,
+                    gpuProcesses,
                     DateTime.UtcNow);
 
                 previousCpu = cpu;
@@ -256,7 +258,8 @@ internal sealed class SystemSampler : IDisposable
             Adapters = Array.Empty<GpuAdapter>(),
             Volumes = Array.Empty<DiskVolume>(),
             TopCpu = ProcessGroups.Busiest(snapshot.TopCpu, byCpu: true),
-            TopMemory = ProcessGroups.Busiest(snapshot.TopMemory, byCpu: false)
+            TopMemory = ProcessGroups.Busiest(snapshot.TopMemory, byCpu: false),
+            TopGpu = ProcessGroups.Busiest(snapshot.TopGpu)
         };
         lock (_gate)
         {
@@ -310,6 +313,20 @@ internal sealed class SystemSampler : IDisposable
         {
             Debug.WriteLine(ex);
             return Array.Empty<GpuAdapter>();
+        }
+    }
+
+    // Reuses this second's GPU read and the process list's names, so it adds no query of its own.
+    private GpuProcessLoad[] ReadGpuProcesses()
+    {
+        try
+        {
+            return _gpu.ReadProcesses(_processes.Names, 5);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex);
+            return Array.Empty<GpuProcessLoad>();
         }
     }
 

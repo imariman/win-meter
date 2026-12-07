@@ -32,8 +32,8 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 - **Labeled taskbar strip.** CPU, RAM, GPU, SSD, NET, and — when the machine has them — battery and temperature. Pick which ones to show.
 - **One click to the details.** Click a reading to open its detail screen, or the logo for the home screen.
 - **History you can zoom.** Switch charts between the last minute, 10 minutes, hour, and 24 hours. The 24-hour view shows one-minute averages.
-- **Look back at any moment.** Point to the chart on a detail screen to read the time and value there. The CPU chart also names the program using the most CPU at that moment, and the RAM chart the program holding the most memory.
-- **Per-core CPU and the busiest processes.** See the load on every logical processor, which core is the busiest, and which processes are using the CPU or the memory.
+- **Look back at any moment.** Point to the chart on a detail screen to read the time and value there. The CPU and GPU charts also name the program using the most of each at that moment, and the RAM chart the program holding the most memory.
+- **Per-core CPU and the busiest processes.** See the load on every logical processor, which core is the busiest, and which processes are using the CPU, the memory or the GPU.
 - **Graphics memory, per adapter.** Dedicated memory sits with the GPU load. Each adapter gets its own row.
 - **Every fixed drive.** The strip follows the system drive. The detail lists the others.
 - **Wi-Fi signal** when the active adapter is wireless.
@@ -60,7 +60,7 @@ Start `WinMeter.exe`. A strip appears on the taskbar, just left of the notificat
 | --- | --- | --- |
 | **CPU** | Processor load | Chart, frequency, logical processors, busiest core, per-core load, busiest processes |
 | **RAM** | Physical memory in use | Chart, used, available, total, committed, busiest processes |
-| **GPU** | GPU engine load | Chart, adapter, usage, dedicated and shared memory, one row per adapter |
+| **GPU** | GPU engine load | Chart, adapter, usage, dedicated and shared memory, one row per adapter, busiest processes |
 | **SSD** | Space used on the system drive | Read + write chart, volume, used, free, capacity, other fixed drives |
 | **NET** | Download rate of the active adapter | Download chart, adapter, download, upload, Wi-Fi signal |
 | **BAT** | Battery charge, on laptops | Chart, plugged in or charging, time remaining |
@@ -69,7 +69,7 @@ Start `WinMeter.exe`. A strip appears on the taskbar, just left of the notificat
 | Action | Result |
 | --- | --- |
 | Click a reading | Open its detail screen. Click it again to close. |
-| Point to the chart on a detail screen | Show the time and value there. CPU adds the busiest program, RAM the largest |
+| Point to the chart on a detail screen | Show the time and value there. CPU and GPU add the busiest program, RAM the largest |
 | Click the logo or right-click the strip | Open the home screen |
 | <kbd>Esc</kbd> or click elsewhere | Close the dashboard |
 
@@ -88,14 +88,14 @@ Print a single sample and exit. Handy for scripts and bug reports:
 
 ```powershell
 WinMeter.exe --once
-# cpu=12.4 ram=48.1 disk=61.9 read=0 write=40960 down=1024 up=512 iface=Wi-Fi volume=C: cores=16 gpu=3.0 gpuReady=True mhz=3600 bat=76 temp=54.0 zones=1 gpus=1 wifi=82 volumes=1 top=chrome
+# cpu=12.4 ram=48.1 disk=61.9 read=0 write=40960 down=1024 up=512 iface=Wi-Fi volume=C: cores=16 gpu=3.0 gpuReady=True mhz=3600 bat=76 temp=54.0 zones=1 gpus=1 wifi=82 volumes=1 top=chrome topGpu=dwm
 ```
 
 Rates are in bytes per second. If there is no console to write to, the line goes to `%TEMP%\winmeter-once.txt` instead.
 
 ## How it works
 
-WinMeter samples once per second on a background thread. It keeps the last hour of samples and one-minute averages for the last 24 hours, in memory only. Minutes with no samples, such as while the PC sleeps, stay blank on the chart. Each sample keeps the program that used the most CPU and the one that held the most memory, adding up the processes of a program. Each minute keeps the programs with the highest average.
+WinMeter samples once per second on a background thread. It keeps the last hour of samples and one-minute averages for the last 24 hours, in memory only. Minutes with no samples, such as while the PC sleeps, stay blank on the chart. Each sample keeps the program that used the most CPU, the one that used the most GPU, and the one that held the most memory, adding up the processes of a program. Each minute keeps the programs with the highest average.
 
 | Metric | Source |
 | --- | --- |
@@ -103,6 +103,7 @@ WinMeter samples once per second on a background thread. It keeps the last hour 
 | Memory | `GlobalMemoryStatusEx` and commit charge |
 | Processes | `NtQuerySystemInformation` process list, top five by CPU and by memory |
 | GPU | Performance Data Helper (`pdh.dll`) GPU engine counters, per adapter |
+| GPU processes | The same GPU engine counters, which Windows keeps per process: top five by load, named from the process list |
 | GPU memory | GPU Adapter Memory counters, with adapter names and capacity from the display driver |
 | Temperature | ACPI thermal zones, plus NVIDIA GPU temperature through `nvml.dll` when that driver is installed |
 | Battery | `GetSystemPowerStatus` |
@@ -163,7 +164,8 @@ Pushing a tag that starts with `v` (for example `v0.2.0`) runs the [release work
 - Network throughput follows one adapter: the one that carries the default route. Wi-Fi signal is added when that adapter is wireless.
 - The strip is placed for a horizontal taskbar at the bottom of the screen.
 - History is not saved. It starts over when WinMeter restarts or the PC restarts.
-- Only the CPU and RAM charts name a program. The other charts show the time and value only. The RAM chart names the largest program, which is not always the one whose memory grew.
+- Only the CPU, RAM and GPU charts name a program. The other charts show the time and value only. The RAM chart names the largest program, which is not always the one whose memory grew.
+- A process's GPU load is its busiest engine type, the way Task Manager counts it. A process that starts using the GPU shows up within 10 seconds, when WinMeter next refreshes its list of GPU counters.
 
 ## Contributing
 

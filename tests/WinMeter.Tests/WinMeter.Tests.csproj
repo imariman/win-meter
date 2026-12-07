@@ -20,6 +20,7 @@
     <Compile Include="..\..\src\WinMeter\Metrics\Readings.cs" Link="Linked\Readings.cs" />
     <Compile Include="..\..\src\WinMeter\Metrics\ProcessGroups.cs" Link="Linked\ProcessGroups.cs" />
     <Compile Include="..\..\src\WinMeter\Metrics\MinuteHistory.cs" Link="Linked\MinuteHistory.cs" />
+    <Compile Include="..\..\src\WinMeter\Metrics\GpuEngines.cs" Link="Linked\GpuEngines.cs" />
     <Compile Include="..\..\src\WinMeter\Ui\SparklinePlot.cs" Link="Linked\SparklinePlot.cs" />
   </ItemGroup>
 

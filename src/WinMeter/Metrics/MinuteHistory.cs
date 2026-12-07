@@ -5,9 +5,9 @@ namespace WinMeter.Metrics;
 
 /// <summary>
 /// One-minute averages of the per-second samples for the last 24 hours of clock time.
-/// Each minute also names the program that used the most CPU and the one that held the
-/// most memory on average. Minutes with no samples, such as while the PC sleeps, are kept
-/// as gaps: their chart values are NaN and HasDelta is false.
+/// Each minute also names the program that used the most CPU, the one that used the most
+/// GPU and the one that held the most memory on average. Minutes with no samples, such as
+/// while the PC sleeps, are kept as gaps: their chart values are NaN and HasDelta is false.
 /// Not thread-safe: the sampler calls it under its own lock.
 /// </summary>
 internal sealed class MinuteHistory
@@ -17,6 +17,7 @@ internal sealed class MinuteHistory
     private readonly List<Snapshot> _closed = new();
     private readonly Dictionary<string, double> _cpuByProgram = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, double> _memoryByProgram = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, double> _gpuByProgram = new(StringComparer.OrdinalIgnoreCase);
     private long _closedCount;
     private DateTime _minute;
     private Snapshot? _last;
@@ -85,6 +86,12 @@ internal sealed class MinuteHistory
             var program = ProcessGroups.Program(process.Name);
             _memoryByProgram[program] = _memoryByProgram.GetValueOrDefault(program) + process.MemoryBytes;
         }
+
+        foreach (var process in sample.TopGpu)
+        {
+            var program = ProcessGroups.Program(process.Name);
+            _gpuByProgram[program] = _gpuByProgram.GetValueOrDefault(program) + process.Percent;
+        }
     }
 
     // firstSequence is the running minute number of the first entry. The last entry is
@@ -118,6 +125,7 @@ internal sealed class MinuteHistory
         _temp = default;
         _cpuByProgram.Clear();
         _memoryByProgram.Clear();
+        _gpuByProgram.Clear();
     }
 
     // Gaps fill every missing minute, so keeping the newest Limit entries keeps the last
@@ -151,6 +159,7 @@ internal sealed class MinuteHistory
             TempCelsius = double.NaN,
             TopCpu = Array.Empty<ProcessLoad>(),
             TopMemory = Array.Empty<ProcessLoad>(),
+            TopGpu = Array.Empty<GpuProcessLoad>(),
             Time = time
         };
     }
@@ -160,6 +169,7 @@ internal sealed class MinuteHistory
         double count = _count;
         var cpu = Leader(_cpuByProgram, out var cpuTotal);
         var memory = Leader(_memoryByProgram, out var memoryTotal);
+        var gpu = Leader(_gpuByProgram, out var gpuTotal);
         return Trim(_last!) with
         {
             CpuPercent = _cpu / count,
@@ -170,6 +180,8 @@ internal sealed class MinuteHistory
             NetUpBps = _up / count,
             GpuReady = _gpu.Count > 0,
             GpuPercent = _gpu.Value,
+            // Averaged over the same samples as GpuPercent. A minute mixes engine types, so it names none.
+            TopGpu = gpu == null || _gpu.Count == 0 ? Array.Empty<GpuProcessLoad>() : new[] { new GpuProcessLoad(0, gpu, gpuTotal / _gpu.Count, "") },
             BatteryPresent = _battery.Count > 0,
             BatteryPercent = _battery.Value,
             TempReady = _temp.Count > 0,

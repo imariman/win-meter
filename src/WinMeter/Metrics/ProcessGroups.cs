@@ -72,4 +72,40 @@ internal static class ProcessGroups
         var sum = totals[best];
         return new[] { new ProcessLoad(best, sum.Cpu, sum.Memory) };
     }
+
+    // The program with the most GPU load among the ranked processes, its processes added up
+    // and capped at 100%. A program can span processes and engine types, so the result names
+    // neither a pid nor an engine. Empty when there are none.
+    public static GpuProcessLoad[] Busiest(GpuProcessLoad[] ranked)
+    {
+        if (ranked.Length == 0)
+        {
+            return Array.Empty<GpuProcessLoad>();
+        }
+
+        var totals = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        var order = new List<string>(ranked.Length);
+        foreach (var process in ranked)
+        {
+            var program = Program(process.Name);
+            if (!totals.TryGetValue(program, out var total))
+            {
+                order.Add(program);
+            }
+
+            totals[program] = total + process.Percent;
+        }
+
+        // Ties go to the program ranked first.
+        var best = order[0];
+        foreach (var program in order)
+        {
+            if (totals[program] > totals[best])
+            {
+                best = program;
+            }
+        }
+
+        return new[] { new GpuProcessLoad(0, best, Math.Min(totals[best], 100), "") };
+    }
 }

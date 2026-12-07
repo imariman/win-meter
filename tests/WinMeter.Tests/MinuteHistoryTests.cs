@@ -56,6 +56,41 @@ public class MinuteHistoryTests
     }
 
     [Fact]
+    public void NamesTheGpuProgramWithTheHighestAverage()
+    {
+        var history = new MinuteHistory();
+        for (var s = 0; s < 60; s++)
+        {
+            // The game is busier while it runs, but only for 20 seconds; the browser's two
+            // processes add up to more over the minute.
+            var sample = At(Utc(10, 0, s), 10);
+            history.Add(s < 20
+                ? sample.WithGpu(("game", 60))
+                : sample.WithGpu(("chrome (4120)", 30), ("chrome (7788)", 15)));
+        }
+
+        var minute = Assert.Single(history.Copy(out _));
+
+        var leader = Assert.Single(minute.TopGpu);
+        Assert.Equal("chrome", leader.Name);
+        Assert.Equal(30, leader.Percent, 6);
+        Assert.Equal(0, leader.Pid);
+    }
+
+    [Fact]
+    public void AGapNamesNoGpuProgram()
+    {
+        var history = new MinuteHistory();
+        history.Add(At(Utc(10, 0, 30), 10).WithGpu(("game", 50)));
+        history.Add(At(Utc(10, 2, 10), 10).WithGpu(("game", 50)));
+
+        var minutes = history.Copy(out _);
+
+        Assert.Equal("game", minutes[0].TopGpu[0].Name);
+        Assert.Empty(minutes[1].TopGpu);
+    }
+
+    [Fact]
     public void LeavesUnavailableReadingsOutOfTheAverage()
     {
         var history = new MinuteHistory();
