@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Automation;
 using System.Windows.Threading;
@@ -106,24 +108,19 @@ internal sealed class TaskbarTray
             request.Add(AutomationElement.ClassNameProperty);
             using (request.Activate())
             {
-                var items = AutomationElement.FromHandle(taskbar).FindAll(TreeScope.Descendants, Condition.TrueCondition);
-                var left = (double)bar.Right;
-                foreach (AutomationElement item in items)
+                var items = new List<RectangleF>();
+                foreach (AutomationElement item in AutomationElement.FromHandle(taskbar).FindAll(TreeScope.Descendants, Condition.TrueCondition))
                 {
                     var bounds = item.Cached.BoundingRectangle;
                     var tray = item.Cached.AutomationId == TrayItemId
                         || item.Cached.ClassName.StartsWith(TrayItemClass, StringComparison.Ordinal);
-
-                    // The tray sits in the right half of the bar.
-                    if (tray && !bounds.IsEmpty && bounds.Width >= 1
-                        && bounds.Left >= bar.Left + bar.Width / 2 && bounds.Left < left
-                        && bounds.Top < bar.Bottom && bounds.Bottom > bar.Top)
+                    if (tray && !bounds.IsEmpty)
                     {
-                        left = bounds.Left;
+                        items.Add(new RectangleF((float)bounds.X, (float)bounds.Y, (float)bounds.Width, (float)bounds.Height));
                     }
                 }
 
-                return bar.Right - (int)Math.Floor(left);
+                return StripLayout.TrayInset(bar, items);
             }
         }
         catch (Exception)
