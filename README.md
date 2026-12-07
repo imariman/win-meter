@@ -71,18 +71,19 @@ winget install imariman.WinMeter
 
 Start `WinMeter.exe`. A strip appears on the taskbar, just left of the notification area. CPU and RAM are shown by default. Battery and temperature are shown too when Windows reports them.
 
-| On the strip | Shows | Detail screen |
-| --- | --- | --- |
-| **CPU** | Processor load | Chart, frequency, logical processors, busiest core, per-core load, busiest processes |
-| **RAM** | Physical memory in use | Chart, used, available, total, committed, busiest processes |
-| **GPU** | GPU engine load | Chart, adapter, usage, dedicated and shared memory, one row per adapter, busiest processes |
-| **SSD** | Space used on the system drive | Read + write chart, volume, used, free, capacity, other fixed drives |
-| **NET** | Download rate of the active adapter | Download chart, adapter, download, upload, Wi-Fi signal |
-| **BAT** | Battery charge, on laptops | Chart, plugged in or charging, time remaining |
-| **TMP** | Hottest reported temperature | Chart and each sensor. Hidden when Windows reports none |
+| On the strip | Shows | Tooltip | Detail screen |
+| --- | --- | --- | --- |
+| **CPU** | Processor load | Load, frequency, busiest program | Chart, frequency, logical processors, busiest core, per-core load, busiest processes |
+| **RAM** | Physical memory in use | Load, used and total, largest program | Chart, used, available, total, committed, busiest processes |
+| **GPU** | GPU engine load | Usage, dedicated memory, adapter, busiest program | Chart, adapter, usage, dedicated and shared memory, one row per adapter, busiest processes |
+| **SSD** | Space used on the system drive | Used, free space, read and write rates, drive | Read + write chart, volume, used, free, capacity, other fixed drives |
+| **NET** | Download rate of the active adapter | Download, upload, Wi-Fi signal, adapter | Download chart, adapter, download, upload, Wi-Fi signal |
+| **BAT** | Battery charge, on laptops | Charge, plugged in or charging, time remaining | Chart, plugged in or charging, time remaining |
+| **TMP** | Hottest reported temperature | Temperature and its sensor | Chart and each sensor. Hidden when Windows reports none |
 
 | Action | Result |
 | --- | --- |
+| Point at a reading | Show its tooltip. It updates every second while it is open. |
 | Click a reading | Open its detail screen. Click it again to close. |
 | Point to the chart on a detail screen | Show the time and value there. CPU and GPU add the busiest program, RAM the largest |
 | Right-click a process on the CPU, RAM or GPU screen | **End task** after you confirm, or **Open file location** in File Explorer |

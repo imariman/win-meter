@@ -7,17 +7,6 @@ using WinMeter.Metrics;
 
 namespace WinMeter.Ui;
 
-public enum MeterKind
-{
-    Cpu,
-    Memory,
-    Disk,
-    Network,
-    Gpu,
-    Battery,
-    Temperature
-}
-
 public sealed class StatRow
 {
     public StatRow(string label, string value)
@@ -537,23 +526,15 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
                     breakdownBrush = GpuBrush;
                     range = 100;
                     series = Series(item => item.GpuPercent);
-                    var gpuName = latest.Adapters.Length > 0 && latest.Adapters[0].Name.Length > 0 ? latest.Adapters[0].Name : _machine.Graphics;
-                    rows.Add(new StatRow("Adapter", gpuName));
+                    rows.Add(new StatRow("Adapter", MeterText.AdapterName(latest, _machine.Graphics)));
                     rows.Add(new StatRow("Usage", latest.GpuReady ? Format.Percent(latest.GpuPercent) : "unavailable"));
                     if (latest.Adapters.Length > 0)
                     {
                         var main = latest.Adapters[0];
-                        if (main.DedicatedBytes > 0 && main.DedicatedUsedBytes > 0)
+                        var dedicated = MeterText.Dedicated(main);
+                        if (dedicated.Length > 0)
                         {
-                            rows.Add(new StatRow("Dedicated", Format.Bytes(main.DedicatedUsedBytes) + " / " + Format.Bytes(main.DedicatedBytes)));
-                        }
-                        else if (main.DedicatedBytes > 0)
-                        {
-                            rows.Add(new StatRow("Dedicated", Format.Bytes(main.DedicatedBytes)));
-                        }
-                        else if (main.DedicatedUsedBytes > 0)
-                        {
-                            rows.Add(new StatRow("Dedicated", Format.Bytes(main.DedicatedUsedBytes)));
+                            rows.Add(new StatRow("Dedicated", dedicated));
                         }
 
                         if (main.SharedUsedBytes > 0)
@@ -604,8 +585,8 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
                     stroke = BatteryBrush;
                     range = 100;
                     series = Series(item => item.BatteryPercent);
-                    rows.Add(new StatRow("Power", latest.BatteryPresent ? PowerSource(latest) : "not present"));
-                    if (latest.BatteryPresent && latest.BatterySeconds >= 0 && !latest.BatteryCharging)
+                    rows.Add(new StatRow("Power", latest.BatteryPresent ? MeterText.PowerSource(latest) : "not present"));
+                    if (MeterText.ShowsRemaining(latest))
                     {
                         rows.Add(new StatRow("Remaining", Format.Remaining(latest.BatterySeconds)));
                     }
@@ -746,15 +727,10 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
         }
 
         var main = latest.Adapters[0];
-        var name = main.Name.Length > 0 ? main.Name : _machine.Graphics;
-        if (main.DedicatedBytes > 0 && main.DedicatedUsedBytes > 0)
-        {
-            return name + " · " + Format.Bytes(main.DedicatedUsedBytes) + " / " + Format.Bytes(main.DedicatedBytes);
-        }
-
+        var name = MeterText.AdapterName(latest, _machine.Graphics);
         if (main.DedicatedBytes > 0)
         {
-            return name + " · " + Format.Bytes(main.DedicatedBytes);
+            return name + " · " + MeterText.Dedicated(main);
         }
 
         return latest.Adapters.Length > 1 ? name + " · " + latest.Adapters.Length + " adapters" : name;
@@ -767,8 +743,8 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
             return "not present";
         }
 
-        var text = PowerSource(latest);
-        if (!latest.BatteryCharging && latest.BatterySeconds >= 0)
+        var text = MeterText.PowerSource(latest);
+        if (MeterText.ShowsRemaining(latest))
         {
             text += " · " + Format.Remaining(latest.BatterySeconds);
         }
@@ -776,35 +752,11 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
         return text;
     }
 
-    private static string PowerSource(Snapshot latest)
-    {
-        if (latest.BatteryCharging)
-        {
-            return "Charging";
-        }
-
-        return latest.BatteryOnAc ? "Plugged in" : "On battery";
-    }
-
     private static string AdapterText(GpuAdapter adapter)
     {
         var text = Format.Percent(adapter.Percent);
-        if (adapter.DedicatedBytes > 0 && adapter.DedicatedUsedBytes > 0)
-        {
-            return text + " · " + Format.Bytes(adapter.DedicatedUsedBytes) + " / " + Format.Bytes(adapter.DedicatedBytes);
-        }
-
-        if (adapter.DedicatedBytes > 0)
-        {
-            return text + " · " + Format.Bytes(adapter.DedicatedBytes);
-        }
-
-        if (adapter.DedicatedUsedBytes > 0)
-        {
-            return text + " · " + Format.Bytes(adapter.DedicatedUsedBytes);
-        }
-
-        return text;
+        var dedicated = MeterText.Dedicated(adapter);
+        return dedicated.Length > 0 ? text + " · " + dedicated : text;
     }
 
     // Pid 0 stands for a name, not one process, so that row gets no menu.

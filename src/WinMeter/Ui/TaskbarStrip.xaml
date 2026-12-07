@@ -94,7 +94,7 @@
                 </StackPanel>
             </Grid>
         </Border>
-        <Border x:Name="BatHit" Tag="Battery" Style="{StaticResource Segment}" ToolTip="Battery" MouseLeftButtonUp="Segment_Click">
+        <Border x:Name="BatHit" Tag="Battery" Style="{StaticResource Segment}" MouseLeftButtonUp="Segment_Click">
             <Grid>
                 <Border x:Name="BatHighlight" Style="{StaticResource Selection}" Background="{DynamicResource StripBattery}"/>
                 <StackPanel Orientation="Horizontal">
@@ -103,7 +103,7 @@
                 </StackPanel>
             </Grid>
         </Border>
-        <Border x:Name="TmpHit" Tag="Temperature" Style="{StaticResource Segment}" ToolTip="Temperature" MouseLeftButtonUp="Segment_Click">
+        <Border x:Name="TmpHit" Tag="Temperature" Style="{StaticResource Segment}" MouseLeftButtonUp="Segment_Click">
             <Grid>
                 <Border x:Name="TmpHighlight" Style="{StaticResource Selection}" Background="{DynamicResource StripTemperature}"/>
                 <StackPanel Orientation="Horizontal">

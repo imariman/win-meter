@@ -84,6 +84,16 @@ public class StripThemeTests
         }
     }
 
+    // WCAG AAA for the names of the tooltip rows, which sit on the background.
+    [Theory]
+    [MemberData(nameof(Palettes))]
+    public void MutedTextKeepsSevenToOneAndIsQuieterThanText(string palette)
+    {
+        var colors = Palette(palette);
+        Assert.True(Contrast(colors.Muted, colors.Background) >= 7, $"{palette} muted text on the background: {Contrast(colors.Muted, colors.Background):0.00}");
+        Assert.True(Contrast(colors.Muted, colors.Background) < Contrast(colors.Text, colors.Background), $"{palette} muted text is as strong as text");
+    }
+
     [Theory]
     [MemberData(nameof(Palettes))]
     public void HoverFillShowsAgainstTheBackground(string palette)
