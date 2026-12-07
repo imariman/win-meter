@@ -1,0 +1,48 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <!-- The app is a WPF executable. These files have no WPF dependencies, so they are compiled
+       in here directly instead of referencing the app. ProcessList and ProcessTarget call ntdll
+       and kernel32, so the tests run on 64-bit Windows. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\WinMeter\Metrics\Snapshot.cs" Link="Linked\Snapshot.cs" />
+    <Compile Include="..\..\src\WinMeter\Metrics\Readings.cs" Link="Linked\Readings.cs" />
+    <Compile Include="..\..\src\WinMeter\Metrics\ProcessGroups.cs" Link="Linked\ProcessGroups.cs" />
+    <Compile Include="..\..\src\WinMeter\Metrics\MinuteHistory.cs" Link="Linked\MinuteHistory.cs" />
+    <Compile Include="..\..\src\WinMeter\Metrics\GpuEngines.cs" Link="Linked\GpuEngines.cs" />
+    <Compile Include="..\..\src\WinMeter\Ui\SparklinePlot.cs" Link="Linked\SparklinePlot.cs" />
+    <Compile Include="..\..\src\WinMeter\Ui\StripColors.cs" Link="Linked\StripColors.cs" />
+    <Compile Include="..\..\src\WinMeter\Ui\DashboardColors.cs" Link="Linked\DashboardColors.cs" />
+    <Compile Include="..\..\src\WinMeter\Ui\ThemeChoice.cs" Link="Linked\ThemeChoice.cs" />
+    <Compile Include="..\..\src\WinMeter\Metrics\ProcessList.cs" Link="Linked\ProcessList.cs" />
+    <Compile Include="..\..\src\WinMeter\ProcessTarget.cs" Link="Linked\ProcessTarget.cs" />
+    <Compile Include="..\..\src\WinMeter\Ui\StripLayout.cs" Link="Linked\StripLayout.cs" />
+    <Compile Include="..\..\src\WinMeter\Ui\TrayEdgeCache.cs" Link="Linked\TrayEdgeCache.cs" />
+    <Compile Include="..\..\src\WinMeter\Tray\ShortcutRules.cs" Link="Linked\ShortcutRules.cs" />
+    <Compile Include="..\..\src\WinMeter\Metrics\LoadLevel.cs" Link="Linked\LoadLevel.cs" />
+    <Compile Include="..\..\src\WinMeter\Tray\HeatAlert.cs" Link="Linked\HeatAlert.cs" />
+    <Compile Include="..\..\src\WinMeter\HistoryExport.cs" Link="Linked\HistoryExport.cs" />
+    <Compile Include="..\..\src\WinMeter\Format.cs" Link="Linked\Format.cs" />
+    <Compile Include="..\..\src\WinMeter\Ui\MeterKind.cs" Link="Linked\MeterKind.cs" />
+    <Compile Include="..\..\src\WinMeter\Ui\MeterText.cs" Link="Linked\MeterText.cs" />
+    <Compile Include="..\..\src\WinMeter\Ui\TipRows.cs" Link="Linked\TipRows.cs" />
+    <Compile Include="..\..\src\WinMeter\Ui\TipPlacement.cs" Link="Linked\TipPlacement.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

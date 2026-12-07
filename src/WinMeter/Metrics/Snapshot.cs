@@ -1,5 +1,8 @@
+using System;
+
 namespace WinMeter.Metrics;
 
+// Time is when the sample was taken, in UTC. Convert with ToLocalTime to show it.
 public sealed record Snapshot(
     double CpuPercent,
     double RamPercent,
@@ -36,4 +39,6 @@ public sealed record Snapshot(
     int WifiSignal,
     string WifiSsid,
     ProcessLoad[] TopCpu,
-    ProcessLoad[] TopMemory);
+    ProcessLoad[] TopMemory,
+    GpuProcessLoad[] TopGpu,
+    DateTime Time);

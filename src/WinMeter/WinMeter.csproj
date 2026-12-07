@@ -7,10 +7,13 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <!-- app.manifest is the one place that sets DPI awareness (per-monitor v2).
+         WFO0003 comes from the Windows Forms analyzer, which expects a Windows
+         Forms app to set it in code; this is a WPF app that only borrows Forms types. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
     <AssemblyName>WinMeter</AssemblyName>
     <RootNamespace>WinMeter</RootNamespace>
-    <Version>0.3.1</Version>
+    <Version>0.4.0</Version>
     <Product>WinMeter</Product>
     <Description>Windows tray system monitor</Description>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
