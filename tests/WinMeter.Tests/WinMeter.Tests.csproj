@@ -29,6 +29,10 @@
     <Compile Include="..\..\src\WinMeter\ProcessTarget.cs" Link="Linked\ProcessTarget.cs" />
     <Compile Include="..\..\src\WinMeter\Ui\StripLayout.cs" Link="Linked\StripLayout.cs" />
     <Compile Include="..\..\src\WinMeter\Ui\TrayEdgeCache.cs" Link="Linked\TrayEdgeCache.cs" />
+    <Compile Include="..\..\src\WinMeter\Tray\ShortcutRules.cs" Link="Linked\ShortcutRules.cs" />
+    <Compile Include="..\..\src\WinMeter\Metrics\LoadLevel.cs" Link="Linked\LoadLevel.cs" />
+    <Compile Include="..\..\src\WinMeter\Tray\HeatAlert.cs" Link="Linked\HeatAlert.cs" />
+    <Compile Include="..\..\src\WinMeter\HistoryExport.cs" Link="Linked\HistoryExport.cs" />
   </ItemGroup>
 
   <ItemGroup>

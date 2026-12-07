@@ -6,14 +6,18 @@ internal static class LoadLevel
     public const string High = "High";
     public const string Critical = "Critical";
 
+    // Percent for most readings, degrees Celsius for temperature.
+    public const double HighMark = 75;
+    public const double CriticalMark = 90;
+
     public static string For(double percent)
     {
-        if (percent >= 90)
+        if (percent >= CriticalMark)
         {
             return Critical;
         }
 
-        if (percent >= 75)
+        if (percent >= HighMark)
         {
             return High;
         }
