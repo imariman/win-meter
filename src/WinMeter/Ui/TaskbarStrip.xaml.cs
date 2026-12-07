@@ -175,7 +175,7 @@ public partial class TaskbarStrip : Window
     // Follows the taskbar's light or dark theme, a theme saved with --theme,
     // or the high-contrast colors. Runs on every sample as well as on the
     // theme broadcast, and does nothing while the palette stays the same.
-    private void ApplyTheme()
+    internal void ApplyTheme()
     {
         var palette = StripTheme.Current();
         if (ReferenceEquals(palette, _palette))

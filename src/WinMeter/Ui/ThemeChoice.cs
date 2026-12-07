@@ -3,7 +3,8 @@ using System.Collections.Generic;
 
 namespace WinMeter.Ui;
 
-// Which palette the taskbar strip uses. System follows the taskbar.
+// Which palette WinMeter uses, set on the home screen or with --theme. System
+// follows Windows: the strip the taskbar's mode, the dashboard the app mode.
 internal enum ThemeChoice
 {
     System,
