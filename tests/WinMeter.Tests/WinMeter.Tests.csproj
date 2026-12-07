@@ -1,0 +1,30 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <!-- The app is a WPF executable. These files have no WPF or Win32 dependencies, so they are
+       compiled in here directly instead of referencing the app. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\WinMeter\Metrics\Snapshot.cs" Link="Linked\Snapshot.cs" />
+    <Compile Include="..\..\src\WinMeter\Metrics\Readings.cs" Link="Linked\Readings.cs" />
+    <Compile Include="..\..\src\WinMeter\Metrics\ProcessGroups.cs" Link="Linked\ProcessGroups.cs" />
+    <Compile Include="..\..\src\WinMeter\Metrics\MinuteHistory.cs" Link="Linked\MinuteHistory.cs" />
+    <Compile Include="..\..\src\WinMeter\Ui\SparklinePlot.cs" Link="Linked\SparklinePlot.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>
