@@ -30,6 +30,7 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 ## Features
 
 - **Labeled taskbar strip.** CPU, RAM, GPU, SSD, NET, and — when the machine has them — battery and temperature. Pick which ones to show.
+- **On every display.** With **Show my taskbar on all displays** on, each taskbar gets its own strip, drawn sharp at that display's scale.
 - **One click to the details.** Click a reading to open its detail screen, or the logo for the home screen.
 - **History you can zoom.** Switch charts between the last minute, 10 minutes, hour, and 24 hours. The 24-hour view shows one-minute averages.
 - **Look back at any moment.** Point to the chart on a detail screen to read the time and value there. The CPU and GPU charts also name the program using the most of each at that moment, and the RAM chart the program holding the most memory.
@@ -91,7 +92,7 @@ On the home screen you can:
 - turn **Start with Windows** on or off,
 - **Exit** WinMeter.
 
-The strip hides itself while the taskbar is vertical or auto-hidden.
+The strip hides itself while the taskbar is vertical or auto-hidden, and while a fullscreen window such as a video or a game covers its display. Strips on other displays stay.
 
 ### Command line
 
@@ -184,7 +185,9 @@ After the release is published, update the winget manifests for the new version.
 - Disk throughput is the total across physical disks. Free space is listed per fixed drive, and the strip follows the system drive.
 - The strip's background is a solid color that matches the default Windows 11 taskbar. It does not copy the taskbar's transparency, or the accent color when **Show accent color on Start and taskbar** is on.
 - Network throughput follows one adapter: the one that carries the default route. Wi-Fi signal is added when that adapter is wireless.
-- The strip is placed for a horizontal taskbar at the bottom of the screen.
+- The strip is placed for a horizontal taskbar at the bottom of each display.
+- On Windows 11, the taskbar on an extra display has no window for its clock. WinMeter asks UI Automation where the clock starts and asks again every 30 seconds, so a clock that grows wider can touch the strip for a moment.
+- Strips on extra displays were tested with simulated taskbars on one display. If a strip lands in the wrong place, open an issue with your display layout and the scale of each display.
 - History is not saved. It starts over when WinMeter restarts or the PC restarts.
 - Only the CPU, RAM and GPU charts name a program. The other charts show the time and value only. The RAM chart names the largest program, which is not always the one whose memory grew.
 - A process's GPU load is its busiest engine type, the way Task Manager counts it, and a program's GPU load is that of its busiest process. A process that starts using the GPU shows up after about 10 seconds: WinMeter refreshes its list of GPU counters every 10 seconds, and a new counter needs a second reading. A shorter burst, such as a brief video encode, may not be named.
@@ -198,7 +201,7 @@ Issues and pull requests are welcome.
 3. Run the unit tests with `dotnet test`, then run the app with `.\run.ps1` and check the strip and the dashboard on your machine.
 4. Open a pull request that explains what changed and why. Screenshots help for UI changes.
 
-When reporting a bug, include your Windows version, display scaling, taskbar position, and the output of `WinMeter.exe --once`.
+When reporting a bug, include your Windows version, display scaling, taskbar position, how many displays you use, and the output of `WinMeter.exe --once`.
 
 ## License
 
