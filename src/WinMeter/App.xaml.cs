@@ -4,6 +4,7 @@ using System.Threading;
 using System.Windows;
 using WinMeter.Metrics;
 using WinMeter.Tray;
+using WinMeter.Ui;
 
 namespace WinMeter;
 
@@ -38,6 +39,7 @@ public partial class App : Application
             _ownsMutex = true;
         }
 
+        StripTheme.ForcedLight = ThemeArgument(e.Args);
         _sampler = new SystemSampler();
         _tray = new TrayController(_sampler);
         _tray.Start();
@@ -73,6 +75,23 @@ public partial class App : Application
         }
 
         return false;
+    }
+
+    // --theme light or --theme dark forces the strip palette. Without it, or
+    // with --theme system, the strip follows the taskbar.
+    private static bool? ThemeArgument(string[] args)
+    {
+        bool? light = null;
+        for (var i = 0; i < args.Length - 1; i++)
+        {
+            if (string.Equals(args[i], "--theme", StringComparison.OrdinalIgnoreCase)
+                && StripTheme.TryParse(args[i + 1], out var parsed))
+            {
+                light = parsed;
+            }
+        }
+
+        return light;
     }
 
     private static int SampleOnce()
