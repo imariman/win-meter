@@ -64,6 +64,7 @@ public partial class TaskbarStrip : Window
     private readonly FullscreenSignal _fullscreen = new();
 
     private Snapshot? _shown;
+    private readonly StripTips _tips;
 
     public event EventHandler? OpenRequested;
 
@@ -88,6 +89,16 @@ public partial class TaskbarStrip : Window
             _settle.Stop();
             Place();
         };
+
+        _tips = new StripTips(this);
+        _tips.Attach(MenuHit);
+        _tips.Attach(CpuHit, MeterKind.Cpu);
+        _tips.Attach(RamHit, MeterKind.Memory);
+        _tips.Attach(GpuHit, MeterKind.Gpu);
+        _tips.Attach(SsdHit, MeterKind.Disk);
+        _tips.Attach(NetHit, MeterKind.Network);
+        _tips.Attach(BatHit, MeterKind.Battery);
+        _tips.Attach(TmpHit, MeterKind.Temperature);
     }
 
     public void Apply(Snapshot snapshot)
@@ -116,6 +127,7 @@ public partial class TaskbarStrip : Window
         }
 
         ApplyVisibility();
+        _tips.Apply(snapshot);
     }
 
     public void ApplyVisibility()
@@ -214,6 +226,7 @@ public partial class TaskbarStrip : Window
         var corner = StripLayout.Position(bar, trayLeft, ActualWidth > 1 ? ActualWidth : 320, Height, Taskbars.Scale(_taskbar));
         var handle = new WindowInteropHelper(this).EnsureHandle();
         SetWindowPos(handle, IntPtr.Zero, corner.X, corner.Y, 0, 0, NoSize | NoZOrder | NoActivate);
+        _tips.Clearance = (corner.Y - bar.Top) / Taskbars.Scale(_taskbar);
         var appeared = !IsVisible;
         if (appeared)
         {
