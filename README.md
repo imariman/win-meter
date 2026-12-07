@@ -34,6 +34,7 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 - **One click to the details.** Click a reading to open its detail screen, or the logo for the home screen.
 - **History you can zoom.** Switch charts between the last minute, 10 minutes, hour, and 24 hours. The 24-hour view shows one-minute averages.
 - **Look back at any moment.** Point to the chart on a detail screen to read the time and value there. The CPU and GPU charts also name the program using the most of each at that moment, and the RAM chart the program holding the most memory.
+- **Export history as CSV.** Save the last 24 hours minute by minute and the newest hour of samples second by second, in one file for a spreadsheet or a script.
 - **Per-core CPU and the busiest processes.** See the load on every logical processor, which core is the busiest, and which processes are using the CPU, the memory or the GPU.
 - **Graphics memory, per adapter.** Dedicated memory sits with the GPU load. Each adapter gets its own row.
 - **Every fixed drive.** The strip follows the system drive. The detail lists the others.
@@ -91,6 +92,7 @@ On the home screen you can:
 - choose which readings appear on the taskbar,
 - switch the chart range between **1 min**, **10 min**, **1 hour**, and **24 hours**,
 - turn **Start with Windows** on or off,
+- **Export history…** to a CSV file (see [Export history](#export-history)),
 - **Exit** WinMeter.
 
 The strip hides itself while the taskbar is vertical or auto-hidden, and while a fullscreen window such as a video or a game covers its display. Strips on other displays stay.
@@ -114,9 +116,33 @@ WinMeter.exe --theme light
 
 Use `dark` for the dark strip, or `system` to follow Windows again, which is the default. `--theme=light` works too. WinMeter remembers the choice, also after a restart or with **Start with Windows**. If WinMeter is already running, its strip switches within a second. An unknown value changes nothing and is reported on the console.
 
+### Export history
+
+**Export history…** on the home screen saves the history WinMeter keeps in memory as one CSV file, named like `winmeter-2026-12-07-2001.csv`. The one-minute averages of the last 24 hours come first, then the per-second samples. WinMeter keeps the newest 3,600 of those: the last hour while the PC is awake, reaching further back after a sleep. The `resolution` column tells the rows apart, and the time both cover appears at both resolutions. The last minute row is the minute in progress.
+
+| Column | Value |
+| --- | --- |
+| `time` | Local time in ISO 8601 with the UTC offset, for example `2026-12-07T20:01:05+03:00`. A minute row shows the start of its minute |
+| `time_local` | The same local time as `2026-12-07 20:01:05`, which Excel reads as a date and time. Excel reads `time` as text |
+| `resolution` | `minute` or `second` |
+| `cpu_percent`, `ram_percent`, `gpu_percent` | Load in percent |
+| `disk_read_bytes_per_s`, `disk_write_bytes_per_s` | Disk throughput in bytes per second |
+| `download_bytes_per_s`, `upload_bytes_per_s` | Network throughput in bytes per second |
+| `battery_percent` | Battery charge |
+| `temperature_c` | Hottest reported temperature in °C |
+| `top_cpu_process`, `top_cpu_percent` | The program that used the most CPU, and its CPU percent |
+| `top_memory_process`, `top_memory_bytes` | The program that held the most memory, and its bytes |
+| `top_gpu_process`, `top_gpu_percent` | The program that used the most GPU, and its GPU percent |
+
+The programs are the ones the charts name: CPU and memory add up the processes of a program, and GPU takes its busiest process. In a minute row the readings are averages, and the programs are the ones with the highest average. A minute with no samples, such as while the PC sleeps, has only its time and resolution. A cell is empty when there is no reading: no GPU counters, no battery, no temperature sensor, or no program.
+
+Numbers use a dot for decimals and no thousands separator, whatever the Windows region settings are. The file is UTF-8. A name that holds a comma or a quote is quoted, and a name that starts with `=`, `+`, `-` or `@` gets a leading `'`, so a spreadsheet shows it as text instead of running it as a formula.
+
+Double-clicking the file opens it in Excel where the Windows list separator is a comma. Where it is a semicolon, as with Turkish or German region settings, Excel puts each row in one cell. Use **Data › From Text/CSV** instead, choose **Comma** as the delimiter, and set the number columns' type with **English (United States)** as the locale (**Transform Data › Change Type › Using Locale**).
+
 ## How it works
 
-WinMeter samples once per second on a background thread. It keeps the last hour of samples and one-minute averages for the last 24 hours, in memory only. Minutes with no samples, such as while the PC sleeps, stay blank on the chart. Each sample keeps the program that used the most CPU and the one that held the most memory, adding up the processes of a program, and the program of the process that used the most GPU. Each minute keeps the programs with the highest average.
+WinMeter samples once per second on a background thread. It keeps the last hour of samples and one-minute averages for the last 24 hours, in memory only, until you export them. Minutes with no samples, such as while the PC sleeps, stay blank on the chart. Each sample keeps the program that used the most CPU and the one that held the most memory, adding up the processes of a program, and the program of the process that used the most GPU. Each minute keeps the programs with the highest average.
 
 | Metric | Source |
 | --- | --- |
@@ -171,8 +197,9 @@ src/WinMeter/
 ├── Ui/                  Taskbar strip, dashboard window, view model, sparkline
 ├── AutoStart.cs         "Start with Windows" (HKCU Run key)
 ├── Format.cs            Byte, rate, and percent formatting
+├── HistoryExport.cs     "Export history…" CSV writer
 └── ProcessTarget.cs     End task and Open file location for a process row
-tests/WinMeter.Tests/    Unit tests for the history and chart layout
+tests/WinMeter.Tests/    Unit tests for the history, chart layout, and CSV export
 ```
 
 ### Releasing
@@ -190,7 +217,7 @@ After the release is published, update the winget manifests for the new version.
 - The strip is placed for a horizontal taskbar at the bottom of each display.
 - On Windows 11, the taskbar on an extra display has no window for its clock. WinMeter asks UI Automation where the clock starts and shows the strip there only after an answer; it asks again every 30 seconds, so a clock that grows wider can touch the strip for a moment.
 - Strips on extra displays were tested with simulated taskbars on one display. If a strip lands in the wrong place, open an issue with your display layout and the scale of each display.
-- History is not saved. It starts over when WinMeter restarts or the PC restarts.
+- History is kept in memory only. It starts over when WinMeter restarts or the PC restarts. Use **Export history…** to keep a copy.
 - Only the CPU, RAM and GPU charts name a program. The other charts show the time and value only. The RAM chart names the largest program, which is not always the one whose memory grew.
 - A process's GPU load is its busiest engine type, the way Task Manager counts it, and a program's GPU load is that of its busiest process. A process that starts using the GPU shows up after about 10 seconds: WinMeter refreshes its list of GPU counters every 10 seconds, and a new counter needs a second reading. A shorter burst, such as a brief video encode, may not be named.
 - **End task** is greyed out for a process that Windows does not let WinMeter end, such as one that runs as administrator or that Windows protects. It is never offered for System, for a process Windows marks as critical, or for WinMeter itself. A row with neither action, such as System, opens no menu.
