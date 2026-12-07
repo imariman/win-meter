@@ -18,7 +18,7 @@ public partial class TaskbarStrip : Window
     private const int MouseActivateMessage = 0x0021;
     private const int MouseActivateNoActivate = 3;
     private const uint NoSize = 0x0001;
-    private const uint NoMove = 0x0002;
+    private const uint NoZOrder = 0x0004;
     private const uint NoActivate = 0x0010;
     private const uint ForegroundChanged = 0x0003;
     private const uint OutOfContext = 0x0000;
@@ -28,6 +28,7 @@ public partial class TaskbarStrip : Window
     private const uint AppBarRemove = 0x00000001;
     private const long FullscreenAppNotification = 2;
     private const int SettingChangeMessage = 0x001A;
+    private const int DisplayChangeMessage = 0x007E;
     private const string TextKey = "StripText";
     private const string HighKey = "StripHigh";
     private const string CriticalKey = "StripCritical";
@@ -50,10 +51,17 @@ public partial class TaskbarStrip : Window
     private readonly DispatcherTimer _settle = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private WinEventDelegate? _foregroundProc;
     private IntPtr _foregroundHook;
-    private bool _appBarRegistered;
-    private bool _fullscreen;
+    // The window the shell knows as an app bar, kept so the strip can leave the
+    // list with the handle it joined with.
+    private IntPtr _appBar;
+    private bool _closed;
     private StripPalette? _palette;
     private readonly Dictionary<TextBlock, string> _levels = new();
+
+    // The taskbar this strip sits on: the main one or one on an extra display.
+    private readonly IntPtr _taskbar;
+    private readonly TaskbarTray _tray;
+    private readonly FullscreenSignal _fullscreen = new();
 
     private Snapshot? _shown;
 
@@ -63,8 +71,16 @@ public partial class TaskbarStrip : Window
 
     public event EventHandler? MenuRequested;
 
-    public TaskbarStrip()
+    /// <summary>
+    /// A fullscreen window opened or closed, Explorer restarted, or a display
+    /// changed. Other strips may need to look again too.
+    /// </summary>
+    public event EventHandler? ShellChanged;
+
+    public TaskbarStrip(IntPtr taskbar)
     {
+        _taskbar = taskbar;
+        _tray = new TaskbarTray(taskbar, Dispatcher, Settle);
         InitializeComponent();
         ApplyTheme();
         _settle.Tick += (_, _) =>
@@ -177,22 +193,14 @@ public partial class TaskbarStrip : Window
 
     public void Place()
     {
-        var taskbar = FindWindow("Shell_TrayWnd", null);
-        if (taskbar == IntPtr.Zero)
+        if (_closed)
         {
             return;
         }
 
-        var notify = FindWindowEx(taskbar, IntPtr.Zero, "TrayNotifyWnd", null);
-        if (notify == IntPtr.Zero || !GetWindowRect(taskbar, out var bar) || !GetWindowRect(notify, out var tray))
-        {
-            return;
-        }
-
-        var barWidth = bar.Right - bar.Left;
-        var barHeight = bar.Bottom - bar.Top;
-        var screen = System.Windows.Forms.Screen.FromHandle(taskbar).Bounds;
-        if (barWidth < barHeight || barHeight < 20 || bar.Top >= screen.Bottom - 4 || _fullscreen)
+        // Positions are physical pixels. WinMeter is per-monitor DPI aware like
+        // Explorer, so they hold on every display whatever its scale.
+        if (!Taskbars.TryGetBounds(_taskbar, out var bar) || IsCovered(bar) || _tray.Left(bar) is not int trayLeft)
         {
             if (IsVisible)
             {
@@ -203,19 +211,9 @@ public partial class TaskbarStrip : Window
         }
 
         UpdateLayout();
-        var scale = Scale();
-        var width = ActualWidth > 1 ? ActualWidth : 320;
-        var height = Height;
-        var x = tray.Left / scale.X - width - 6;
-        var y = bar.Top / scale.Y + ((barHeight / scale.Y) - height) / 2;
-        var minimumX = bar.Left / scale.X + 4;
-        if (x < minimumX)
-        {
-            x = minimumX;
-        }
-
-        Left = x;
-        Top = y;
+        var corner = StripLayout.Position(bar, trayLeft, ActualWidth > 1 ? ActualWidth : 320, Height, Taskbars.Scale(_taskbar));
+        var handle = new WindowInteropHelper(this).EnsureHandle();
+        SetWindowPos(handle, IntPtr.Zero, corner.X, corner.Y, 0, 0, NoSize | NoZOrder | NoActivate);
         var appeared = !IsVisible;
         if (appeared)
         {
@@ -225,11 +223,20 @@ public partial class TaskbarStrip : Window
         // The taskbar lifts itself to the top of the topmost band whenever it is
         // clicked or activated, which covers the strip. Lift the strip back only
         // then, so it does not fight other topmost windows such as tooltips.
-        var handle = new WindowInteropHelper(this).Handle;
-        if (handle != IntPtr.Zero && (appeared || IsBelow(handle, taskbar)))
+        if (appeared || IsBelow(handle, _taskbar))
         {
-            SetWindowPos(handle, TopmostBand, 0, 0, 0, 0, NoMove | NoSize | NoActivate);
+            SetWindowPos(handle, TopmostBand, corner.X, corner.Y, 0, 0, NoSize | NoActivate);
         }
+    }
+
+    // The strip hides with a vertical or auto-hidden taskbar, and with a taskbar
+    // Explorer has lowered for a fullscreen window on its display.
+    private bool IsCovered(System.Drawing.Rectangle bar)
+    {
+        // The display under the taskbar's top edge: an auto-hidden taskbar can
+        // lie mostly on a neighbouring display, which FromHandle would pick.
+        var display = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point(bar.Left + bar.Width / 2, bar.Top)).Bounds;
+        return StripLayout.Unfit(bar, display) || _fullscreen.Hides(Taskbars.IsLowered(_taskbar));
     }
 
     private static bool IsBelow(IntPtr window, IntPtr other)
@@ -271,8 +278,27 @@ public partial class TaskbarStrip : Window
         _foregroundHook = SetWinEventHook(ForegroundChanged, ForegroundChanged, IntPtr.Zero, _foregroundProc, 0, 0, OutOfContext | SkipOwnProcess);
     }
 
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    {
+        base.OnDpiChanged(oldDpi, newDpi);
+        _tray.Forget();
+        Settle();
+    }
+
+    // The strip leaves the shell's app bar list while its window still exists;
+    // by OnClosed WPF has destroyed it. Nothing here cancels the close.
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (!e.Cancel)
+        {
+            RemoveAppBar();
+        }
+    }
+
     protected override void OnClosed(EventArgs e)
     {
+        _closed = true;
         _settle.Stop();
         if (_foregroundHook != IntPtr.Zero)
         {
@@ -280,36 +306,57 @@ public partial class TaskbarStrip : Window
             _foregroundHook = IntPtr.Zero;
         }
 
-        if (_appBarRegistered)
-        {
-            var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>(), Window = new WindowInteropHelper(this).Handle };
-            SHAppBarMessage(AppBarRemove, ref data);
-            _appBarRegistered = false;
-        }
-
+        // A close that skipped OnClosing still names the window it registered.
+        RemoveAppBar();
         base.OnClosed(e);
     }
 
     private void RegisterAppBar(IntPtr handle)
     {
         var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>(), Window = handle, CallbackMessage = AppBarCallbackMessage };
-        _appBarRegistered = SHAppBarMessage(AppBarNew, ref data) != UIntPtr.Zero;
+        // ABM_NEW also fails for a window already on the list, so a failure
+        // keeps the handle: removing one the shell no longer has is harmless.
+        if (SHAppBarMessage(AppBarNew, ref data) != UIntPtr.Zero)
+        {
+            _appBar = handle;
+        }
+    }
+
+    private void RemoveAppBar()
+    {
+        if (_appBar == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>(), Window = _appBar };
+        SHAppBarMessage(AppBarRemove, ref data);
+        _appBar = IntPtr.Zero;
     }
 
     private IntPtr OnShellMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (message == (int)AppBarCallbackMessage && wParam.ToInt64() == FullscreenAppNotification)
         {
-            _fullscreen = lParam != IntPtr.Zero;
+            // A fullscreen window opened or closed. The shell may tell only the
+            // app bars on that display, so every strip looks again.
             Settle();
+            ShellChanged?.Invoke(this, EventArgs.Empty);
         }
         else if (message == (int)TaskbarCreatedMessage)
         {
-            // Explorer restarted; the new shell knows nothing about this app bar
-            // or about a fullscreen window the old one reported.
-            _fullscreen = false;
+            // Explorer restarted; the new shell knows nothing about this app bar.
             RegisterAppBar(window);
+            _tray.Forget();
             Settle();
+            ShellChanged?.Invoke(this, EventArgs.Empty);
+        }
+        else if (message == DisplayChangeMessage)
+        {
+            // A display came, went, or changed size: taskbars may follow.
+            _tray.Forget();
+            Settle();
+            ShellChanged?.Invoke(this, EventArgs.Empty);
         }
         else if (message == SettingChangeMessage && IsColorSetChange(wParam, lParam))
         {
@@ -335,8 +382,13 @@ public partial class TaskbarStrip : Window
         Settle();
     }
 
-    private void Settle()
+    internal void Settle()
     {
+        if (_closed)
+        {
+            return;
+        }
+
         Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(Place));
         _settle.Stop();
         _settle.Start();
@@ -406,18 +458,6 @@ public partial class TaskbarStrip : Window
         base.OnMouseRightButtonUp(e);
     }
 
-    private (double X, double Y) Scale()
-    {
-        var source = PresentationSource.FromVisual(this);
-        if (source?.CompositionTarget != null)
-        {
-            var transform = source.CompositionTarget.TransformToDevice;
-            return (transform.M11 == 0 ? 1 : transform.M11, transform.M22 == 0 ? 1 : transform.M22);
-        }
-
-        return (1, 1);
-    }
-
     private static IntPtr GetWindowLongPtr(IntPtr handle, int index)
     {
         return IntPtr.Size == 8 ? GetWindowLongPtr64(handle, index) : new IntPtr(GetWindowLong32(handle, index));
@@ -429,15 +469,6 @@ public partial class TaskbarStrip : Window
             ? SetWindowLongPtr64(handle, index, value)
             : new IntPtr(SetWindowLong32(handle, index, value.ToInt32()));
     }
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern IntPtr FindWindow(string className, string? windowName);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr childAfter, string className, string? windowName);
-
-    [DllImport("user32.dll")]
-    private static extern bool GetWindowRect(IntPtr window, out Rect32 rect);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool SetWindowPos(IntPtr window, IntPtr insertAfter, int x, int y, int width, int height, uint flags);

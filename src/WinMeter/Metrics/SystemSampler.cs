@@ -331,7 +331,13 @@ internal sealed class SystemSampler : IDisposable
     {
         try
         {
-            return _gpu.ReadProcesses(_processes.Names, 5);
+            var ranked = _gpu.ReadProcesses(_processes.Names, 5);
+            for (var i = 0; i < ranked.Length; i++)
+            {
+                ranked[i] = ranked[i] with { Created = _processes.Created.GetValueOrDefault(ranked[i].Pid) };
+            }
+
+            return ranked;
         }
         catch (Exception ex)
         {

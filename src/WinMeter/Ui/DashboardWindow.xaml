@@ -132,6 +132,46 @@
             <Setter Property="Height" Value="40"/>
             <Setter Property="Margin" Value="0,10,0,0"/>
         </Style>
+        <!-- The process row menu opens in its own popup, so these are keyed and set on it directly. -->
+        <Style x:Key="ProcessMenuItem" TargetType="MenuItem">
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="Chrome" Background="Transparent" CornerRadius="5" Padding="10,6,24,7">
+                            <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsHighlighted" Value="True"/>
+                                    <Condition Property="IsEnabled" Value="True"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Chrome" Property="Background" Value="{StaticResource HoverBrush}"/>
+                            </MultiTrigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ProcessMenu" TargetType="ContextMenu">
+            <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
+            <Setter Property="ItemContainerStyle" Value="{StaticResource ProcessMenuItem}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContextMenu">
+                        <Border Background="{StaticResource RaisedBrush}" BorderBrush="{StaticResource RaisedBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="168">
+                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="CloseButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
@@ -625,10 +665,17 @@
                 <Border Style="{StaticResource Card}" Margin="0" Visibility="{Binding ShowingBreakdown, Converter={StaticResource Show}}">
                     <StackPanel>
                         <TextBlock Text="{Binding BreakdownTitle}" Style="{StaticResource Title}" Margin="0,0,0,10"/>
-                        <ItemsControl ItemsSource="{Binding Breakdown}" Focusable="False">
+                        <ItemsControl ItemsSource="{Binding Breakdown}" Focusable="False" ContextMenuOpening="Breakdown_ContextMenuOpening">
+                            <ItemsControl.ContextMenu>
+                                <ContextMenu Style="{StaticResource ProcessMenu}">
+                                    <MenuItem x:Name="EndTaskItem" Header="_End task" Click="EndTask_Click" ToolTipService.ShowOnDisabled="True"/>
+                                    <MenuItem x:Name="OpenLocationItem" Header="Open file _location" Click="OpenLocation_Click"/>
+                                </ContextMenu>
+                            </ItemsControl.ContextMenu>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <StackPanel Margin="0,0,0,10">
+                                    <!-- Transparent so a right-click anywhere on the row hits it. -->
+                                    <StackPanel Margin="0,0,0,10" Background="Transparent">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
