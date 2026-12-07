@@ -8,6 +8,9 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <!-- WPF reads its DPI awareness from app.manifest. WFO0003 comes from the
+         Windows Forms analyzer, which expects a Windows Forms app to set it in code. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
     <AssemblyName>WinMeter</AssemblyName>
     <RootNamespace>WinMeter</RootNamespace>
     <Version>0.3.1</Version>
