@@ -1,10 +1,13 @@
 using System;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using WinMeter.Metrics;
 
 namespace WinMeter.Ui;
 
@@ -25,8 +28,12 @@ public partial class DashboardWindow : Window
     private bool _allowDeactivate;
     private DateTime _hiddenAt = DateTime.MinValue;
     private DateTime _suppressDismissUntil;
+    private bool _exporting;
 
     public event EventHandler? Dismissed;
+
+    // Per-second samples of the last hour and one-minute averages of the last day, for Export history.
+    internal Func<(Snapshot[] Seconds, Snapshot[] Minutes)>? HistorySource { get; set; }
 
     public DashboardWindow()
     {
@@ -98,10 +105,20 @@ public partial class DashboardWindow : Window
     protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
     {
         base.OnRenderSizeChanged(sizeInfo);
-        if (IsVisible && _allowDeactivate)
+        if (!IsVisible || !_allowDeactivate)
         {
-            PlaceNearCursor();
+            return;
         }
+
+        if (_exporting)
+        {
+            // Keep the bottom edge where it is. PlaceNearCursor would follow the pointer
+            // to wherever the save dialog left it.
+            Top += sizeInfo.PreviousSize.Height - sizeInfo.NewSize.Height;
+            return;
+        }
+
+        PlaceNearCursor();
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -119,7 +136,8 @@ public partial class DashboardWindow : Window
     protected override void OnDeactivated(EventArgs e)
     {
         base.OnDeactivated(e);
-        if (!_allowDeactivate || !IsVisible || DateTime.UtcNow < _suppressDismissUntil || PointerIsOverStrip())
+        // The save dialog takes the focus while it is open; the dashboard is its owner and stays.
+        if (_exporting || !_allowDeactivate || !IsVisible || DateTime.UtcNow < _suppressDismissUntil || PointerIsOverStrip())
         {
             return;
         }
@@ -164,7 +182,7 @@ public partial class DashboardWindow : Window
 
     private void Dismiss()
     {
-        if (!IsVisible)
+        if (!IsVisible || _exporting)
         {
             return;
         }
@@ -177,6 +195,7 @@ public partial class DashboardWindow : Window
     private void ShowNearCursor()
     {
         _allowDeactivate = false;
+        ExportStatus.Visibility = Visibility.Collapsed;
         _suppressDismissUntil = DateTime.UtcNow.AddMilliseconds(500);
         PlaceNearCursor();
         Show();
@@ -235,6 +254,69 @@ public partial class DashboardWindow : Window
     private void Exit_Click(object sender, RoutedEventArgs e)
     {
         System.Windows.Application.Current?.Shutdown();
+    }
+
+    private void Export_Click(object sender, RoutedEventArgs e)
+    {
+        if (HistorySource == null)
+        {
+            return;
+        }
+
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Export history",
+            FileName = HistoryExport.DefaultFileName(DateTime.Now),
+            DefaultExt = ".csv",
+            AddExtension = true,
+            Filter = "CSV files (*.csv)|*.csv|All files (*.*)|*.*",
+            OverwritePrompt = true,
+            DefaultDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+        };
+
+        _exporting = true;
+        try
+        {
+            var chosen = dialog.ShowDialog(this);
+
+            // Take the focus back, so clicking elsewhere closes the dashboard as usual.
+            if (IsVisible && !IsActive)
+            {
+                Activate();
+            }
+
+            if (chosen == true)
+            {
+                Save(dialog.FileName);
+            }
+        }
+        finally
+        {
+            _exporting = false;
+        }
+    }
+
+    private void Save(string path)
+    {
+        var (seconds, minutes) = HistorySource!();
+        try
+        {
+            var rows = HistoryExport.Save(path, seconds, minutes);
+            ShowExportStatus("Saved " + rows.ToString("N0", System.Globalization.CultureInfo.CurrentCulture) + " rows to " + Path.GetFileName(path), "TextMutedBrush");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or System.Security.SecurityException)
+        {
+            ShowExportStatus("Could not save the history. " + ex.Message, "CriticalBrush");
+        }
+    }
+
+    private void ShowExportStatus(string text, string brushKey)
+    {
+        ExportStatus.Text = text;
+        ExportStatus.Foreground = (Brush)FindResource(brushKey);
+        ExportStatus.Visibility = Visibility.Visible;
+        UpdateLayout();
+        UIElementAutomationPeer.CreatePeerForElement(ExportStatus)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
 
     private void RefreshChrome()

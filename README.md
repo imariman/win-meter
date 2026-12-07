@@ -33,6 +33,7 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 - **One click to the details.** Click a reading to open its detail screen, or the logo for the home screen.
 - **History you can zoom.** Switch charts between the last minute, 10 minutes, hour, and 24 hours. The 24-hour view shows one-minute averages.
 - **Look back at any moment.** Point to the chart on a detail screen to read the time and value there. The CPU and GPU charts also name the program using the most of each at that moment, and the RAM chart the program holding the most memory.
+- **Export history as CSV.** Save the last hour, second by second, and the last 24 hours, minute by minute, in one file for a spreadsheet or a script.
 - **Per-core CPU and the busiest processes.** See the load on every logical processor, which core is the busiest, and which processes are using the CPU, the memory or the GPU.
 - **Graphics memory, per adapter.** Dedicated memory sits with the GPU load. Each adapter gets its own row.
 - **Every fixed drive.** The strip follows the system drive. The detail lists the others.
@@ -89,6 +90,7 @@ On the home screen you can:
 - choose which readings appear on the taskbar,
 - switch the chart range between **1 min**, **10 min**, **1 hour**, and **24 hours**,
 - turn **Start with Windows** on or off,
+- **Export history…** to a CSV file (see [Export history](#export-history)),
 - **Exit** WinMeter.
 
 The strip hides itself while the taskbar is vertical or auto-hidden.
@@ -112,9 +114,27 @@ WinMeter.exe --theme light
 
 Use `dark` for the dark strip, or `system` to follow Windows again, which is the default. `--theme=light` works too. WinMeter remembers the choice, also after a restart or with **Start with Windows**. If WinMeter is already running, its strip switches within a second. An unknown value changes nothing and is reported on the console.
 
+### Export history
+
+**Export history…** on the home screen saves the history WinMeter keeps in memory as one CSV file, named like `winmeter-2026-12-07-2001.csv`. The one-minute averages of the last 24 hours come first, then the per-second samples of the last hour, so the last hour appears at both resolutions. The `resolution` column tells the rows apart. The last minute row is the minute in progress.
+
+| Column | Value |
+| --- | --- |
+| `time` | Local time in ISO 8601 with the UTC offset, for example `2026-12-07T20:01:05+03:00`. A minute row shows the start of its minute |
+| `resolution` | `minute` or `second` |
+| `cpu_percent`, `ram_percent`, `gpu_percent` | Load in percent |
+| `disk_read_bps`, `disk_write_bps` | Disk throughput in bytes per second |
+| `download_bps`, `upload_bps` | Network throughput in bytes per second |
+| `battery_percent` | Battery charge |
+| `temperature_c` | Hottest reported temperature in °C |
+| `top_cpu_process`, `top_cpu_percent` | The program that used the most CPU, and its CPU percent |
+| `top_memory_process`, `top_memory_bytes` | The program that held the most memory, and its bytes |
+
+A program adds up its processes, as on the charts. In a minute row the readings are averages, and the programs are the ones with the highest average. A minute with no samples, such as while the PC sleeps, has only its time and resolution. Numbers use a dot for decimals and no thousands separator, whatever the Windows region settings are. A cell is empty when there is no reading: no GPU counters, no battery, no temperature sensor, or no program. The file is UTF-8, and a name that holds a comma or a quote is quoted.
+
 ## How it works
 
-WinMeter samples once per second on a background thread. It keeps the last hour of samples and one-minute averages for the last 24 hours, in memory only. Minutes with no samples, such as while the PC sleeps, stay blank on the chart. Each sample keeps the program that used the most CPU and the one that held the most memory, adding up the processes of a program, and the program of the process that used the most GPU. Each minute keeps the programs with the highest average.
+WinMeter samples once per second on a background thread. It keeps the last hour of samples and one-minute averages for the last 24 hours, in memory only, until you export them. Minutes with no samples, such as while the PC sleeps, stay blank on the chart. Each sample keeps the program that used the most CPU and the one that held the most memory, adding up the processes of a program, and the program of the process that used the most GPU. Each minute keeps the programs with the highest average.
 
 | Metric | Source |
 | --- | --- |
@@ -168,8 +188,9 @@ src/WinMeter/
 ├── Tray/                Wires the sampler to the strip and the dashboard
 ├── Ui/                  Taskbar strip, dashboard window, view model, sparkline
 ├── AutoStart.cs         "Start with Windows" (HKCU Run key)
+├── HistoryExport.cs     "Export history…" CSV writer
 └── Format.cs            Byte, rate, and percent formatting
-tests/WinMeter.Tests/    Unit tests for the history and chart layout
+tests/WinMeter.Tests/    Unit tests for the history, chart layout, and CSV export
 ```
 
 ### Releasing
@@ -185,7 +206,7 @@ After the release is published, update the winget manifests for the new version.
 - The strip's background is a solid color that matches the default Windows 11 taskbar. It does not copy the taskbar's transparency, or the accent color when **Show accent color on Start and taskbar** is on.
 - Network throughput follows one adapter: the one that carries the default route. Wi-Fi signal is added when that adapter is wireless.
 - The strip is placed for a horizontal taskbar at the bottom of the screen.
-- History is not saved. It starts over when WinMeter restarts or the PC restarts.
+- History is kept in memory only. It starts over when WinMeter restarts or the PC restarts. Use **Export history…** to keep a copy.
 - Only the CPU, RAM and GPU charts name a program. The other charts show the time and value only. The RAM chart names the largest program, which is not always the one whose memory grew.
 - A process's GPU load is its busiest engine type, the way Task Manager counts it, and a program's GPU load is that of its busiest process. A process that starts using the GPU shows up after about 10 seconds: WinMeter refreshes its list of GPU counters every 10 seconds, and a new counter needs a second reading. A shorter burst, such as a brief video encode, may not be named.
 
