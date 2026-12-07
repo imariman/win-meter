@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
-using System.Windows.Media;
 using WinMeter.Metrics;
 
 namespace WinMeter.Ui;
@@ -49,14 +48,6 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
 {
     private const int DayRange = 24 * 3600;
 
-    // Metric accents; keep in sync with DashboardWindow.xaml and TaskbarStrip.xaml.
-    private static readonly Brush CpuBrush = Freeze("#60A5FA");
-    private static readonly Brush RamBrush = Freeze("#4ADE80");
-    private static readonly Brush DiskBrush = Freeze("#2DD4BF");
-    private static readonly Brush NetBrush = Freeze("#A78BFA");
-    private static readonly Brush GpuBrush = Freeze("#F472B6");
-    private static readonly Brush BatteryBrush = Freeze("#FB923C");
-    private static readonly Brush TempBrush = Freeze("#FB7185");
     private readonly MachineProfile _machine = MachineProfile.Read();
 
     private string _cpuValue = "…";
@@ -100,14 +91,12 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
     private string _focusValue = "…";
     private string _focusLevel = LoadLevel.Normal;
     private string _chartCaption = "";
-    private Brush _focusStroke = CpuBrush;
     private double _focusRangeMax = 100;
     private IReadOnlyList<double> _focusSeries = Array.Empty<double>();
     private IReadOnlyList<StatRow> _rows = Array.Empty<StatRow>();
     private IReadOnlyList<CoreLoad> _cores = Array.Empty<CoreLoad>();
     private IReadOnlyList<CoreLoad> _breakdown = Array.Empty<CoreLoad>();
     private string _breakdownTitle = "";
-    private Brush _breakdownBrush = CpuBrush;
     private IReadOnlyList<CoreLoad> _adapters = Array.Empty<CoreLoad>();
     private string _chartNote = "";
     private Snapshot? _latest;
@@ -253,14 +242,12 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
     public string FocusLevel => _focusLevel;
     // Under the detail chart: the reading under the pointer, otherwise the chart caption or a hint.
     public string ChartNote => _chartNote;
-    public Brush FocusStroke => _focusStroke;
     public double FocusRangeMax => _focusRangeMax;
     public IReadOnlyList<double> FocusSeries => _focusSeries;
     public IReadOnlyList<StatRow> Rows => _rows;
     public IReadOnlyList<CoreLoad> Cores => _cores;
     public IReadOnlyList<CoreLoad> Breakdown => _breakdown;
     public string BreakdownTitle => _breakdownTitle;
-    public Brush BreakdownBrush => _breakdownBrush;
     public bool ShowingBreakdown => _breakdown.Count > 0;
     // GPU screen only, above its processes, when there is more than one adapter.
     public IReadOnlyList<CoreLoad> Adapters => _adapters;
@@ -405,14 +392,12 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
         var value = "…";
         var level = LoadLevel.Normal;
         var caption = "";
-        var stroke = CpuBrush;
         var range = 100d;
         IReadOnlyList<double> series = Array.Empty<double>();
         var rows = new List<StatRow>();
         var cores = new List<CoreLoad>();
         var breakdown = new List<CoreLoad>();
         var breakdownTitle = "";
-        var breakdownBrush = CpuBrush;
         var adapters = new List<CoreLoad>();
         _focusSamples = latest != null && _focus != null ? Window() : Array.Empty<Snapshot>();
 
@@ -424,8 +409,6 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
                     heading = "CPU";
                     value = Format.Percent(latest.CpuPercent);
                     level = LoadLevel.For(latest.CpuPercent);
-                    stroke = CpuBrush;
-                    breakdownBrush = CpuBrush;
                     range = 100;
                     series = Series(item => item.CpuPercent);
                     if (latest.CpuMhz > 0)
@@ -462,8 +445,6 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
                     heading = "Memory";
                     value = Format.Percent(latest.RamPercent);
                     level = LoadLevel.For(latest.RamPercent);
-                    stroke = RamBrush;
-                    breakdownBrush = RamBrush;
                     range = 100;
                     series = Series(item => item.RamPercent);
                     var available = Math.Max(0, latest.RamTotalBytes - latest.RamUsedBytes);
@@ -490,8 +471,6 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
                     value = Format.Percent(latest.DiskUsedPercent);
                     level = LoadLevel.For(latest.DiskUsedPercent);
                     caption = "Read + write";
-                    stroke = DiskBrush;
-                    breakdownBrush = DiskBrush;
                     range = 0;
                     series = Series(item => item.DiskReadBps + item.DiskWriteBps);
                     rows.Add(new StatRow("Volume", latest.DiskName));
@@ -522,8 +501,6 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
                     heading = "GPU";
                     value = latest.GpuReady ? Format.Percent(latest.GpuPercent) : "—";
                     level = latest.GpuReady ? LoadLevel.For(latest.GpuPercent) : LoadLevel.Normal;
-                    stroke = GpuBrush;
-                    breakdownBrush = GpuBrush;
                     range = 100;
                     series = Series(item => item.GpuPercent);
                     rows.Add(new StatRow("Adapter", MeterText.AdapterName(latest, _machine.Graphics)));
@@ -562,7 +539,6 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
                     heading = "Network";
                     value = Format.Rate(latest.NetDownBps);
                     caption = "Download";
-                    stroke = NetBrush;
                     range = 0;
                     series = Series(item => item.NetDownBps);
                     rows.Add(new StatRow("Adapter", latest.NetName));
@@ -582,7 +558,6 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
                     heading = "Battery";
                     value = latest.BatteryPresent ? Format.Percent(latest.BatteryPercent) : "—";
                     level = latest.BatteryPresent ? LoadLevel.ForBattery(latest.BatteryPercent, latest.BatteryCharging) : LoadLevel.Normal;
-                    stroke = BatteryBrush;
                     range = 100;
                     series = Series(item => item.BatteryPercent);
                     rows.Add(new StatRow("Power", latest.BatteryPresent ? MeterText.PowerSource(latest) : "not present"));
@@ -596,7 +571,6 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
                     heading = "Temperature";
                     value = latest.TempReady ? Format.Degrees(latest.TempCelsius) : "—";
                     level = latest.TempReady ? LoadLevel.For(latest.TempCelsius) : LoadLevel.Normal;
-                    stroke = TempBrush;
                     range = 100;
                     series = Series(item => item.TempCelsius);
                     if (!latest.TempReady)
@@ -617,14 +591,12 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
         Set(ref _focusValue, value, nameof(FocusValue));
         Set(ref _focusLevel, level, nameof(FocusLevel));
         _chartCaption = caption;
-        Set(ref _focusStroke, stroke, nameof(FocusStroke));
         Set(ref _focusRangeMax, range, nameof(FocusRangeMax));
         Set(ref _focusSeries, series, nameof(FocusSeries));
         Set(ref _rows, rows, nameof(Rows));
         Set(ref _cores, cores, nameof(Cores));
         Set(ref _breakdown, breakdown, nameof(Breakdown));
         Set(ref _breakdownTitle, breakdownTitle, nameof(BreakdownTitle));
-        Set(ref _breakdownBrush, breakdownBrush, nameof(BreakdownBrush));
         Set(ref _adapters, adapters, nameof(Adapters));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowingCores)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowingBreakdown)));
@@ -838,13 +810,6 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
         }
 
         return index;
-    }
-
-    private static Brush Freeze(string hex)
-    {
-        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
-        brush.Freeze();
-        return brush;
     }
 
     private void Set<T>(ref T field, T value, string name)

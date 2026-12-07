@@ -15,37 +15,14 @@
         SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Display">
     <Window.Resources>
-        <!-- Palette. Metric accents follow the logo; keep them in sync with DashboardViewModel and TaskbarStrip. -->
-        <SolidColorBrush x:Key="SurfaceBrush" Color="#0F172A"/>
-        <SolidColorBrush x:Key="CardBrush" Color="#172136"/>
-        <SolidColorBrush x:Key="CardBorderBrush" Color="#243149"/>
-        <SolidColorBrush x:Key="RaisedBrush" Color="#22304A"/>
-        <SolidColorBrush x:Key="RaisedBorderBrush" Color="#3B4A63"/>
-        <SolidColorBrush x:Key="TrackBrush" Color="#26324A"/>
-        <SolidColorBrush x:Key="DividerBrush" Color="#1FFFFFFF"/>
-        <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F8FAFC"/>
-        <SolidColorBrush x:Key="TextSecondaryBrush" Color="#CBD5E1"/>
-        <SolidColorBrush x:Key="TextMutedBrush" Color="#94A3B8"/>
-        <SolidColorBrush x:Key="HoverBrush" Color="#1FFFFFFF"/>
-        <SolidColorBrush x:Key="FocusBrush" Color="#60A5FA"/>
-        <SolidColorBrush x:Key="SwitchOnBrush" Color="#3B82F6"/>
-        <SolidColorBrush x:Key="WarningBrush" Color="#FBBF24"/>
-        <SolidColorBrush x:Key="CriticalBrush" Color="#F87171"/>
-        <SolidColorBrush x:Key="CpuBrush" Color="#60A5FA"/>
-        <SolidColorBrush x:Key="MemoryBrush" Color="#4ADE80"/>
-        <SolidColorBrush x:Key="GpuBrush" Color="#F472B6"/>
-        <SolidColorBrush x:Key="DiskBrush" Color="#2DD4BF"/>
-        <SolidColorBrush x:Key="NetworkBrush" Color="#A78BFA"/>
-        <SolidColorBrush x:Key="BatteryBrush" Color="#FB923C"/>
-        <SolidColorBrush x:Key="TempBrush" Color="#FB7185"/>
-
+        <!-- Brushes come from DashboardColors: ApplyTheme merges the dark, light or high-contrast
+             set into these resources, so every brush is a DynamicResource. FocusAccentBrush is the
+             accent of the open detail screen. Metric accents match the taskbar strip's. -->
         <BooleanToVisibilityConverter x:Key="Show"/>
-        <ui:LevelBrushConverter x:Key="LevelBrush" High="{StaticResource WarningBrush}" Critical="{StaticResource CriticalBrush}"/>
-        <ui:LevelAccentConverter x:Key="LevelAccent" High="{StaticResource WarningBrush}" Critical="{StaticResource CriticalBrush}"/>
 
         <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource CardBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="12"/>
             <Setter Property="Padding" Value="14,12,14,12"/>
@@ -58,39 +35,51 @@
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
         <Style x:Key="Title" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
-        <Style x:Key="Value" TargetType="TextBlock">
+        <!-- Tag holds the reading's LoadLevel: High and Critical take the warning colors. -->
+        <Style x:Key="LevelText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Style.Triggers>
+                <Trigger Property="Tag" Value="High">
+                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
+                </Trigger>
+                <Trigger Property="Tag" Value="Critical">
+                    <Setter Property="Foreground" Value="{DynamicResource CriticalBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="Value" TargetType="TextBlock" BasedOn="{StaticResource LevelText}">
             <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI"/>
             <Setter Property="FontSize" Value="22"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
             <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="HorizontalAlignment" Value="Right"/>
         </Style>
         <Style x:Key="Detail" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
             <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
             <Setter Property="Margin" Value="0,8,0,0"/>
         </Style>
         <Style x:Key="InfoLabel" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
             <Setter Property="FontSize" Value="13"/>
         </Style>
         <Style x:Key="InfoValue" TargetType="TextBlock">
             <Setter Property="Grid.Column" Value="1"/>
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
             <Setter Property="TextAlignment" Value="Right"/>
             <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
         </Style>
+        <!-- Names the level in words, so color is never the only signal. Tag holds the LoadLevel. -->
         <Style x:Key="LevelPill" TargetType="Border">
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="6"/>
@@ -104,14 +93,23 @@
                 <Trigger Property="Tag" Value="{x:Null}">
                     <Setter Property="Visibility" Value="Collapsed"/>
                 </Trigger>
+                <Trigger Property="Tag" Value="High">
+                    <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}"/>
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource WarningBrush}"/>
+                </Trigger>
+                <Trigger Property="Tag" Value="Critical">
+                    <Setter Property="BorderBrush" Value="{DynamicResource CriticalBrush}"/>
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource CriticalBrush}"/>
+                </Trigger>
             </Style.Triggers>
         </Style>
+        <!-- Foreground is the accent; Tag holds the LoadLevel, and High and Critical fill with the warning colors. -->
         <Style x:Key="Meter" TargetType="ProgressBar">
             <Setter Property="Height" Value="4"/>
             <Setter Property="Minimum" Value="0"/>
             <Setter Property="Maximum" Value="100"/>
             <Setter Property="Margin" Value="0,10,0,0"/>
-            <Setter Property="Background" Value="{StaticResource TrackBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource TrackBrush}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="Template">
@@ -121,6 +119,14 @@
                             <Border Background="{TemplateBinding Background}" CornerRadius="2"/>
                             <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" CornerRadius="2"/>
                         </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Tag" Value="High">
+                                <Setter TargetName="PART_Indicator" Property="Background" Value="{DynamicResource WarningBrush}"/>
+                            </Trigger>
+                            <Trigger Property="Tag" Value="Critical">
+                                <Setter TargetName="PART_Indicator" Property="Background" Value="{DynamicResource CriticalBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -128,13 +134,20 @@
         <Style x:Key="CoreMeter" TargetType="ProgressBar" BasedOn="{StaticResource Meter}">
             <Setter Property="Margin" Value="0,4,0,3"/>
         </Style>
-        <Style x:Key="Sparkline" TargetType="ui:SparklineControl">
+        <Style TargetType="ui:SparklineControl">
+            <Setter Property="GridBrush" Value="{DynamicResource ChartGridBrush}"/>
+            <Setter Property="GuideBrush" Value="{DynamicResource ChartGuideBrush}"/>
+            <Setter Property="ProbeBrush" Value="{DynamicResource ChartProbeBrush}"/>
+            <Setter Property="RingBrush" Value="{DynamicResource CardBrush}"/>
+        </Style>
+        <Style x:Key="Sparkline" TargetType="ui:SparklineControl" BasedOn="{StaticResource {x:Type ui:SparklineControl}}">
             <Setter Property="Height" Value="40"/>
             <Setter Property="Margin" Value="0,10,0,0"/>
         </Style>
-        <!-- The process row menu opens in its own popup, so these are keyed and set on it directly. -->
+        <!-- The process row menu opens in its own popup, outside this window's resources, so these
+             are keyed and set on it directly, and ApplyTheme gives it its own copy of the brushes. -->
         <Style x:Key="ProcessMenuItem" TargetType="MenuItem">
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="MenuItem">
@@ -147,10 +160,10 @@
                                     <Condition Property="IsHighlighted" Value="True"/>
                                     <Condition Property="IsEnabled" Value="True"/>
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="Chrome" Property="Background" Value="{StaticResource HoverBrush}"/>
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HoverBrush}"/>
                             </MultiTrigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextDisabledBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -165,7 +178,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ContextMenu">
-                        <Border Background="{StaticResource RaisedBrush}" BorderBrush="{StaticResource RaisedBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="168">
+                        <Border Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource RaisedBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="168">
                             <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
                         </Border>
                     </ControlTemplate>
@@ -174,7 +187,7 @@
         </Style>
         <Style x:Key="CloseButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Width" Value="32"/>
             <Setter Property="Height" Value="32"/>
@@ -190,14 +203,14 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="{StaticResource HoverBrush}"/>
-                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Chrome" Property="Opacity" Value="0.7"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource FocusBrush}"/>
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource FocusBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -206,7 +219,7 @@
         </Style>
         <Style x:Key="QuietButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="10,5"/>
             <Setter Property="FontSize" Value="12"/>
@@ -220,13 +233,69 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="{StaticResource HoverBrush}"/>
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HoverBrush}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Chrome" Property="Opacity" Value="0.7"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource FocusBrush}"/>
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource FocusBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Keyboard focus of segments and switches: a ring 2px outside the control, on the card or
+             surface. Their filled states can be the focus color itself (the chosen segment in high
+             contrast, a switch that is on in light and high contrast), so a recolored border would
+             not show there. As a focus visual it shows for the keyboard only, above any clipping. -->
+        <Style x:Key="FocusRing">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Border Margin="-2" CornerRadius="9" BorderBrush="{DynamicResource FocusBrush}" BorderThickness="1" SnapsToDevicePixels="True"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- One choice of a few, such as the chart range or the theme. The label brightens under
+             the pointer, so muted text never sits on the hover fill. Each segment keeps 2px around
+             it inside its row, for the focus ring, because the row can clip what lies outside it;
+             with the group's padding of 1, each fill still sits 3px inside the group. -->
+        <Style x:Key="SegmentGroup" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Padding" Value="1"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+        </Style>
+        <Style x:Key="Segment" TargetType="RadioButton">
+            <Setter Property="Margin" Value="0,2,2,2"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Chrome" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SelectedBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource SelectedTextBrush}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Opacity" Value="0.7"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -241,26 +310,27 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
-                        <Border x:Name="Chip" Background="Transparent" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,5,12,6">
+                        <Border x:Name="Chip" Background="Transparent" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,5,12,6">
                             <StackPanel Orientation="Horizontal">
                                 <Ellipse x:Name="Dot" Width="8" Height="8" Fill="Transparent" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5" Margin="0,1,7,0" VerticalAlignment="Center"/>
                                 <ContentPresenter x:Name="Label" VerticalAlignment="Center"
                                                   TextElement.FontSize="12" TextElement.FontWeight="SemiBold"
-                                                  TextElement.Foreground="{StaticResource TextMutedBrush}"/>
+                                                  TextElement.Foreground="{DynamicResource TextMutedBrush}"/>
                             </StackPanel>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chip" Property="Background" Value="{StaticResource HoverBrush}"/>
+                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                                <Setter TargetName="Label" Property="TextElement.Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Chip" Property="Background" Value="{StaticResource RaisedBrush}"/>
-                                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource RaisedBorderBrush}"/>
+                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource RaisedBrush}"/>
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource RaisedBorderBrush}"/>
                                 <Setter TargetName="Dot" Property="Fill" Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}"/>
-                                <Setter TargetName="Label" Property="TextElement.Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                                <Setter TargetName="Label" Property="TextElement.Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource FocusBrush}"/>
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource FocusBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -268,37 +338,34 @@
             </Setter>
         </Style>
         <Style x:Key="Switch" TargetType="CheckBox">
-            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
                         <StackPanel Orientation="Horizontal" Background="Transparent">
                             <Grid Width="34" Height="20" VerticalAlignment="Center">
-                                <Border x:Name="Track" CornerRadius="10" Background="{StaticResource TrackBrush}" BorderBrush="{StaticResource RaisedBorderBrush}" BorderThickness="1"/>
-                                <Ellipse x:Name="Knob" Width="12" Height="12" Fill="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Left" Margin="4,0,0,0"/>
+                                <Border x:Name="Track" CornerRadius="10" Background="{DynamicResource TrackBrush}" BorderBrush="{DynamicResource RaisedBorderBrush}" BorderThickness="1"/>
+                                <Ellipse x:Name="Knob" Width="12" Height="12" Fill="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Left" Margin="4,0,0,0"/>
                             </Grid>
                             <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Track" Property="Background" Value="{StaticResource SwitchOnBrush}"/>
-                                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource SwitchOnBrush}"/>
-                                <Setter TargetName="Knob" Property="Fill" Value="{StaticResource TextPrimaryBrush}"/>
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource SwitchOnBrush}"/>
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource SwitchOnBrush}"/>
+                                <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource SwitchKnobOnBrush}"/>
                                 <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
                                 <Setter TargetName="Knob" Property="Margin" Value="0,0,4,0"/>
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource FocusBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
-        <!-- Slim scrollbar that matches the dark surface. -->
+        <!-- Slim scrollbar that matches the surface. -->
         <Style TargetType="ScrollBar">
             <Setter Property="Width" Value="10"/>
             <Setter Property="MinWidth" Value="10"/>
@@ -311,10 +378,10 @@
                                 <Thumb>
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
-                                            <Border x:Name="Bar" Width="4" CornerRadius="2" Background="#33FFFFFF" HorizontalAlignment="Right"/>
+                                            <Border x:Name="Bar" Width="4" CornerRadius="2" Background="{DynamicResource ScrollThumbBrush}" HorizontalAlignment="Right"/>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="Bar" Property="Background" Value="#66FFFFFF"/>
+                                                    <Setter TargetName="Bar" Property="Background" Value="{DynamicResource ScrollThumbHoverBrush}"/>
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -346,23 +413,23 @@
                     </Border.Background>
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Heading}" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                    <TextBlock Text="{Binding Heading}" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                        <Ellipse Width="6" Height="6" Fill="{StaticResource MemoryBrush}" VerticalAlignment="Center" Margin="0,1,6,0"/>
-                        <TextBlock Text="{Binding RangeLabel}" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                        <Ellipse Width="6" Height="6" Fill="{DynamicResource MemoryBrush}" VerticalAlignment="Center" Margin="0,1,6,0"/>
+                        <TextBlock Text="{Binding RangeLabel}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
                     </StackPanel>
                 </StackPanel>
                 <Button Grid.Column="2" Content="&#xE8BB;" Style="{StaticResource CloseButton}" VerticalAlignment="Top"
                         ToolTip="Close (Esc)" AutomationProperties.Name="Close" Click="CloseButton_Click"/>
             </Grid>
 
-            <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="9" Padding="3" Margin="0,0,0,12" HorizontalAlignment="Left">
+            <Border Style="{StaticResource SegmentGroup}" Margin="0,0,0,12">
                 <StackPanel Orientation="Horizontal" AutomationProperties.Name="History range">
-                    <Button x:Name="RangeMinuteButton" Content="1 min" Tag="60" Style="{StaticResource QuietButton}" Click="Range_Click" Margin="0,0,2,0"/>
-                    <Button x:Name="RangeTenButton" Content="10 min" Tag="600" Style="{StaticResource QuietButton}" Click="Range_Click" Margin="0,0,2,0"/>
-                    <Button x:Name="RangeHourButton" Content="1 hour" Tag="3600" Style="{StaticResource QuietButton}" Click="Range_Click" Margin="0,0,2,0"/>
-                    <Button x:Name="RangeDayButton" Content="24 hours" Tag="86400" Style="{StaticResource QuietButton}" Click="Range_Click"
-                            ToolTip="One-minute averages"/>
+                    <RadioButton x:Name="RangeMinuteButton" GroupName="Range" Content="1 min" Tag="60" Style="{StaticResource Segment}" Click="Range_Click" Margin="2"/>
+                    <RadioButton x:Name="RangeTenButton" GroupName="Range" Content="10 min" Tag="600" Style="{StaticResource Segment}" Click="Range_Click"/>
+                    <RadioButton x:Name="RangeHourButton" GroupName="Range" Content="1 hour" Tag="3600" Style="{StaticResource Segment}" Click="Range_Click"/>
+                    <RadioButton x:Name="RangeDayButton" GroupName="Range" Content="24 hours" Tag="86400" Style="{StaticResource Segment}" Click="Range_Click"
+                                 ToolTip="One-minute averages"/>
                 </StackPanel>
             </Border>
 
@@ -372,17 +439,34 @@
                 <StackPanel>
                     <TextBlock Text="Show on taskbar" Style="{StaticResource Title}" Margin="0,0,0,10"/>
                     <WrapPanel>
-                        <CheckBox Content="CPU" Tag="Cpu" IsChecked="{Binding StripCpu, Mode=OneWay}" Foreground="{StaticResource CpuBrush}" Style="{StaticResource Chip}" Click="Strip_Click"/>
-                        <CheckBox Content="RAM" Tag="Memory" IsChecked="{Binding StripMemory, Mode=OneWay}" Foreground="{StaticResource MemoryBrush}" Style="{StaticResource Chip}" Click="Strip_Click"/>
-                        <CheckBox Content="GPU" Tag="Gpu" IsChecked="{Binding StripGpu, Mode=OneWay}" Foreground="{StaticResource GpuBrush}" Style="{StaticResource Chip}" Click="Strip_Click"/>
-                        <CheckBox Content="SSD" Tag="Disk" IsChecked="{Binding StripDisk, Mode=OneWay}" Foreground="{StaticResource DiskBrush}" Style="{StaticResource Chip}" Click="Strip_Click"/>
-                        <CheckBox Content="NET" Tag="Network" IsChecked="{Binding StripNetwork, Mode=OneWay}" Foreground="{StaticResource NetworkBrush}" Style="{StaticResource Chip}" Click="Strip_Click"/>
-                        <CheckBox Content="BAT" Tag="Battery" IsChecked="{Binding StripBattery, Mode=OneWay}" Foreground="{StaticResource BatteryBrush}" Style="{StaticResource Chip}" Click="Strip_Click" Visibility="{Binding HasBattery, Converter={StaticResource Show}}"/>
-                        <CheckBox Content="TMP" Tag="Temperature" IsChecked="{Binding StripTemperature, Mode=OneWay}" Foreground="{StaticResource TempBrush}" Style="{StaticResource Chip}" Click="Strip_Click" Visibility="{Binding HasTemperature, Converter={StaticResource Show}}" Margin="0,0,0,6"/>
+                        <CheckBox Content="CPU" Tag="Cpu" IsChecked="{Binding StripCpu, Mode=OneWay}" Foreground="{DynamicResource CpuBrush}" Style="{StaticResource Chip}" Click="Strip_Click"/>
+                        <CheckBox Content="RAM" Tag="Memory" IsChecked="{Binding StripMemory, Mode=OneWay}" Foreground="{DynamicResource MemoryBrush}" Style="{StaticResource Chip}" Click="Strip_Click"/>
+                        <CheckBox Content="GPU" Tag="Gpu" IsChecked="{Binding StripGpu, Mode=OneWay}" Foreground="{DynamicResource GpuBrush}" Style="{StaticResource Chip}" Click="Strip_Click"/>
+                        <CheckBox Content="SSD" Tag="Disk" IsChecked="{Binding StripDisk, Mode=OneWay}" Foreground="{DynamicResource DiskBrush}" Style="{StaticResource Chip}" Click="Strip_Click"/>
+                        <CheckBox Content="NET" Tag="Network" IsChecked="{Binding StripNetwork, Mode=OneWay}" Foreground="{DynamicResource NetworkBrush}" Style="{StaticResource Chip}" Click="Strip_Click"/>
+                        <CheckBox Content="BAT" Tag="Battery" IsChecked="{Binding StripBattery, Mode=OneWay}" Foreground="{DynamicResource BatteryBrush}" Style="{StaticResource Chip}" Click="Strip_Click" Visibility="{Binding HasBattery, Converter={StaticResource Show}}"/>
+                        <CheckBox Content="TMP" Tag="Temperature" IsChecked="{Binding StripTemperature, Mode=OneWay}" Foreground="{DynamicResource TempBrush}" Style="{StaticResource Chip}" Click="Strip_Click" Visibility="{Binding HasTemperature, Converter={StaticResource Show}}" Margin="0,0,0,6"/>
                     </WrapPanel>
                 </StackPanel>
             </Border>
             <ui:ShortcutCard x:Name="ShortcutCard"/>
+            <Border Style="{StaticResource Card}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Theme" Style="{StaticResource Title}"/>
+                    <Border Grid.Column="1" Style="{StaticResource SegmentGroup}" Margin="0,-4,-6,-4" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" AutomationProperties.Name="Theme">
+                            <RadioButton x:Name="ThemeSystemButton" GroupName="Theme" AutomationProperties.Name="System theme" Content="System" Tag="system" Style="{StaticResource Segment}" Padding="10,3" Click="Theme_Click" Margin="2"
+                                         ToolTip="Follow Windows: the strip follows the taskbar, this window the app mode"/>
+                            <RadioButton x:Name="ThemeLightButton" GroupName="Theme" AutomationProperties.Name="Light theme" Content="Light" Tag="light" Style="{StaticResource Segment}" Padding="10,3" Click="Theme_Click"/>
+                            <RadioButton x:Name="ThemeDarkButton" GroupName="Theme" AutomationProperties.Name="Dark theme" Content="Dark" Tag="dark" Style="{StaticResource Segment}" Padding="10,3" Click="Theme_Click"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="This PC" Style="{StaticResource Title}" Margin="0,0,0,8"/>
@@ -433,18 +517,17 @@
                 <StackPanel>
                     <Grid>
                         <StackPanel Orientation="Horizontal">
-                            <Ellipse Style="{StaticResource AccentDot}" Fill="{StaticResource CpuBrush}"/>
+                            <Ellipse Style="{StaticResource AccentDot}" Fill="{DynamicResource CpuBrush}"/>
                             <TextBlock Text="CPU" Style="{StaticResource Title}"/>
-                            <Border Style="{StaticResource LevelPill}" Tag="{Binding CpuLevel}" BorderBrush="{Binding CpuLevel, Converter={StaticResource LevelBrush}}">
-                                <TextBlock Text="{Binding CpuLevel}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding CpuLevel, Converter={StaticResource LevelBrush}}"/>
+                            <Border Style="{StaticResource LevelPill}" Tag="{Binding CpuLevel}">
+                                <TextBlock Text="{Binding CpuLevel}" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                         </StackPanel>
-                        <TextBlock Text="{Binding CpuValue}" Style="{StaticResource Value}"
-                                   Foreground="{Binding CpuLevel, Converter={StaticResource LevelBrush}, ConverterParameter={StaticResource TextPrimaryBrush}}"/>
+                        <TextBlock Text="{Binding CpuValue}" Style="{StaticResource Value}" Tag="{Binding CpuLevel}"/>
                     </Grid>
                     <ProgressBar Style="{StaticResource Meter}" Value="{Binding CpuPercent, Mode=OneWay}"
-                                 Foreground="{Binding CpuLevel, Converter={StaticResource LevelBrush}, ConverterParameter={StaticResource CpuBrush}}"/>
-                    <ui:SparklineControl Capacity="{Binding SeriesCapacity}" Origin="{Binding SeriesOrigin}" Style="{StaticResource Sparkline}" Stroke="{StaticResource CpuBrush}" RangeMax="100" Values="{Binding CpuSeries}"/>
+                                 Foreground="{DynamicResource CpuBrush}" Tag="{Binding CpuLevel}"/>
+                    <ui:SparklineControl Capacity="{Binding SeriesCapacity}" Origin="{Binding SeriesOrigin}" Style="{StaticResource Sparkline}" Stroke="{DynamicResource CpuBrush}" RangeMax="100" Values="{Binding CpuSeries}"/>
                     <TextBlock Text="{Binding CpuDetail}" Style="{StaticResource Detail}"/>
                 </StackPanel>
             </Border>
@@ -453,18 +536,17 @@
                 <StackPanel>
                     <Grid>
                         <StackPanel Orientation="Horizontal">
-                            <Ellipse Style="{StaticResource AccentDot}" Fill="{StaticResource MemoryBrush}"/>
+                            <Ellipse Style="{StaticResource AccentDot}" Fill="{DynamicResource MemoryBrush}"/>
                             <TextBlock Text="Memory" Style="{StaticResource Title}"/>
-                            <Border Style="{StaticResource LevelPill}" Tag="{Binding RamLevel}" BorderBrush="{Binding RamLevel, Converter={StaticResource LevelBrush}}">
-                                <TextBlock Text="{Binding RamLevel}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding RamLevel, Converter={StaticResource LevelBrush}}"/>
+                            <Border Style="{StaticResource LevelPill}" Tag="{Binding RamLevel}">
+                                <TextBlock Text="{Binding RamLevel}" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                         </StackPanel>
-                        <TextBlock Text="{Binding RamValue}" Style="{StaticResource Value}"
-                                   Foreground="{Binding RamLevel, Converter={StaticResource LevelBrush}, ConverterParameter={StaticResource TextPrimaryBrush}}"/>
+                        <TextBlock Text="{Binding RamValue}" Style="{StaticResource Value}" Tag="{Binding RamLevel}"/>
                     </Grid>
                     <ProgressBar Style="{StaticResource Meter}" Value="{Binding RamPercent, Mode=OneWay}"
-                                 Foreground="{Binding RamLevel, Converter={StaticResource LevelBrush}, ConverterParameter={StaticResource MemoryBrush}}"/>
-                    <ui:SparklineControl Capacity="{Binding SeriesCapacity}" Origin="{Binding SeriesOrigin}" Style="{StaticResource Sparkline}" Stroke="{StaticResource MemoryBrush}" RangeMax="100" Values="{Binding RamSeries}"/>
+                                 Foreground="{DynamicResource MemoryBrush}" Tag="{Binding RamLevel}"/>
+                    <ui:SparklineControl Capacity="{Binding SeriesCapacity}" Origin="{Binding SeriesOrigin}" Style="{StaticResource Sparkline}" Stroke="{DynamicResource MemoryBrush}" RangeMax="100" Values="{Binding RamSeries}"/>
                     <TextBlock Text="{Binding RamDetail}" Style="{StaticResource Detail}"/>
                 </StackPanel>
             </Border>
@@ -473,18 +555,17 @@
                 <StackPanel>
                     <Grid>
                         <StackPanel Orientation="Horizontal">
-                            <Ellipse Style="{StaticResource AccentDot}" Fill="{StaticResource GpuBrush}"/>
+                            <Ellipse Style="{StaticResource AccentDot}" Fill="{DynamicResource GpuBrush}"/>
                             <TextBlock Text="GPU" Style="{StaticResource Title}"/>
-                            <Border Style="{StaticResource LevelPill}" Tag="{Binding GpuLevel}" BorderBrush="{Binding GpuLevel, Converter={StaticResource LevelBrush}}">
-                                <TextBlock Text="{Binding GpuLevel}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding GpuLevel, Converter={StaticResource LevelBrush}}"/>
+                            <Border Style="{StaticResource LevelPill}" Tag="{Binding GpuLevel}">
+                                <TextBlock Text="{Binding GpuLevel}" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                         </StackPanel>
-                        <TextBlock Text="{Binding GpuValue}" Style="{StaticResource Value}"
-                                   Foreground="{Binding GpuLevel, Converter={StaticResource LevelBrush}, ConverterParameter={StaticResource TextPrimaryBrush}}"/>
+                        <TextBlock Text="{Binding GpuValue}" Style="{StaticResource Value}" Tag="{Binding GpuLevel}"/>
                     </Grid>
                     <ProgressBar Style="{StaticResource Meter}" Value="{Binding GpuPercent, Mode=OneWay}"
-                                 Foreground="{Binding GpuLevel, Converter={StaticResource LevelBrush}, ConverterParameter={StaticResource GpuBrush}}"/>
-                    <ui:SparklineControl Capacity="{Binding SeriesCapacity}" Origin="{Binding SeriesOrigin}" Style="{StaticResource Sparkline}" Stroke="{StaticResource GpuBrush}" RangeMax="100" Values="{Binding GpuSeries}"/>
+                                 Foreground="{DynamicResource GpuBrush}" Tag="{Binding GpuLevel}"/>
+                    <ui:SparklineControl Capacity="{Binding SeriesCapacity}" Origin="{Binding SeriesOrigin}" Style="{StaticResource Sparkline}" Stroke="{DynamicResource GpuBrush}" RangeMax="100" Values="{Binding GpuSeries}"/>
                     <TextBlock Text="{Binding GpuDetail}" Style="{StaticResource Detail}"/>
                 </StackPanel>
             </Border>
@@ -493,18 +574,17 @@
                 <StackPanel>
                     <Grid>
                         <StackPanel Orientation="Horizontal">
-                            <Ellipse Style="{StaticResource AccentDot}" Fill="{StaticResource DiskBrush}"/>
+                            <Ellipse Style="{StaticResource AccentDot}" Fill="{DynamicResource DiskBrush}"/>
                             <TextBlock Text="Disk" Style="{StaticResource Title}"/>
-                            <Border Style="{StaticResource LevelPill}" Tag="{Binding DiskLevel}" BorderBrush="{Binding DiskLevel, Converter={StaticResource LevelBrush}}">
-                                <TextBlock Text="{Binding DiskLevel}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding DiskLevel, Converter={StaticResource LevelBrush}}"/>
+                            <Border Style="{StaticResource LevelPill}" Tag="{Binding DiskLevel}">
+                                <TextBlock Text="{Binding DiskLevel}" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                         </StackPanel>
-                        <TextBlock Text="{Binding DiskValue}" Style="{StaticResource Value}"
-                                   Foreground="{Binding DiskLevel, Converter={StaticResource LevelBrush}, ConverterParameter={StaticResource TextPrimaryBrush}}"/>
+                        <TextBlock Text="{Binding DiskValue}" Style="{StaticResource Value}" Tag="{Binding DiskLevel}"/>
                     </Grid>
                     <ProgressBar Style="{StaticResource Meter}" Value="{Binding DiskPercent, Mode=OneWay}"
-                                 Foreground="{Binding DiskLevel, Converter={StaticResource LevelBrush}, ConverterParameter={StaticResource DiskBrush}}"/>
-                    <ui:SparklineControl Capacity="{Binding SeriesCapacity}" Origin="{Binding SeriesOrigin}" Style="{StaticResource Sparkline}" Stroke="{StaticResource DiskBrush}" Values="{Binding DiskSeries}" ToolTip="Read + write throughput"/>
+                                 Foreground="{DynamicResource DiskBrush}" Tag="{Binding DiskLevel}"/>
+                    <ui:SparklineControl Capacity="{Binding SeriesCapacity}" Origin="{Binding SeriesOrigin}" Style="{StaticResource Sparkline}" Stroke="{DynamicResource DiskBrush}" Values="{Binding DiskSeries}" ToolTip="Read + write throughput"/>
                     <TextBlock Text="{Binding DiskDetail}" Style="{StaticResource Detail}"/>
                 </StackPanel>
             </Border>
@@ -513,13 +593,13 @@
                 <StackPanel>
                     <Grid>
                         <StackPanel Orientation="Horizontal">
-                            <Ellipse Style="{StaticResource AccentDot}" Fill="{StaticResource NetworkBrush}"/>
+                            <Ellipse Style="{StaticResource AccentDot}" Fill="{DynamicResource NetworkBrush}"/>
                             <TextBlock Text="Network" Style="{StaticResource Title}"/>
-                            <TextBlock Text="download" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="download" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                         <TextBlock Text="{Binding NetValue}" Style="{StaticResource Value}"/>
                     </Grid>
-                    <ui:SparklineControl Capacity="{Binding SeriesCapacity}" Origin="{Binding SeriesOrigin}" Style="{StaticResource Sparkline}" Stroke="{StaticResource NetworkBrush}" Values="{Binding NetSeries}" ToolTip="Download throughput"/>
+                    <ui:SparklineControl Capacity="{Binding SeriesCapacity}" Origin="{Binding SeriesOrigin}" Style="{StaticResource Sparkline}" Stroke="{DynamicResource NetworkBrush}" Values="{Binding NetSeries}" ToolTip="Download throughput"/>
                     <TextBlock Text="{Binding NetDetail}" Style="{StaticResource Detail}"/>
                 </StackPanel>
             </Border>
@@ -528,18 +608,17 @@
                 <StackPanel>
                     <Grid>
                         <StackPanel Orientation="Horizontal">
-                            <Ellipse Style="{StaticResource AccentDot}" Fill="{StaticResource BatteryBrush}"/>
+                            <Ellipse Style="{StaticResource AccentDot}" Fill="{DynamicResource BatteryBrush}"/>
                             <TextBlock Text="Battery" Style="{StaticResource Title}"/>
-                            <Border Style="{StaticResource LevelPill}" Tag="{Binding BatteryLevel}" BorderBrush="{Binding BatteryLevel, Converter={StaticResource LevelBrush}}">
-                                <TextBlock Text="{Binding BatteryLevel}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding BatteryLevel, Converter={StaticResource LevelBrush}}"/>
+                            <Border Style="{StaticResource LevelPill}" Tag="{Binding BatteryLevel}">
+                                <TextBlock Text="{Binding BatteryLevel}" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                         </StackPanel>
-                        <TextBlock Text="{Binding BatteryValue}" Style="{StaticResource Value}"
-                                   Foreground="{Binding BatteryLevel, Converter={StaticResource LevelBrush}, ConverterParameter={StaticResource TextPrimaryBrush}}"/>
+                        <TextBlock Text="{Binding BatteryValue}" Style="{StaticResource Value}" Tag="{Binding BatteryLevel}"/>
                     </Grid>
                     <ProgressBar Style="{StaticResource Meter}" Value="{Binding BatteryPercent, Mode=OneWay}"
-                                 Foreground="{Binding BatteryLevel, Converter={StaticResource LevelBrush}, ConverterParameter={StaticResource BatteryBrush}}"/>
-                    <ui:SparklineControl Capacity="{Binding SeriesCapacity}" Origin="{Binding SeriesOrigin}" Style="{StaticResource Sparkline}" Stroke="{StaticResource BatteryBrush}" RangeMax="100" Values="{Binding BatterySeries}"/>
+                                 Foreground="{DynamicResource BatteryBrush}" Tag="{Binding BatteryLevel}"/>
+                    <ui:SparklineControl Capacity="{Binding SeriesCapacity}" Origin="{Binding SeriesOrigin}" Style="{StaticResource Sparkline}" Stroke="{DynamicResource BatteryBrush}" RangeMax="100" Values="{Binding BatterySeries}"/>
                     <TextBlock Text="{Binding BatteryDetail}" Style="{StaticResource Detail}"/>
                 </StackPanel>
             </Border>
@@ -548,18 +627,17 @@
                 <StackPanel>
                     <Grid>
                         <StackPanel Orientation="Horizontal">
-                            <Ellipse Style="{StaticResource AccentDot}" Fill="{StaticResource TempBrush}"/>
+                            <Ellipse Style="{StaticResource AccentDot}" Fill="{DynamicResource TempBrush}"/>
                             <TextBlock Text="Temperature" Style="{StaticResource Title}"/>
-                            <Border Style="{StaticResource LevelPill}" Tag="{Binding TempLevel}" BorderBrush="{Binding TempLevel, Converter={StaticResource LevelBrush}}">
-                                <TextBlock Text="{Binding TempLevel}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding TempLevel, Converter={StaticResource LevelBrush}}"/>
+                            <Border Style="{StaticResource LevelPill}" Tag="{Binding TempLevel}">
+                                <TextBlock Text="{Binding TempLevel}" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                         </StackPanel>
-                        <TextBlock Text="{Binding TempValue}" Style="{StaticResource Value}"
-                                   Foreground="{Binding TempLevel, Converter={StaticResource LevelBrush}, ConverterParameter={StaticResource TextPrimaryBrush}}"/>
+                        <TextBlock Text="{Binding TempValue}" Style="{StaticResource Value}" Tag="{Binding TempLevel}"/>
                     </Grid>
                     <ProgressBar Style="{StaticResource Meter}" Value="{Binding TempPercent, Mode=OneWay}"
-                                 Foreground="{Binding TempLevel, Converter={StaticResource LevelBrush}, ConverterParameter={StaticResource TempBrush}}"/>
-                    <ui:SparklineControl Capacity="{Binding SeriesCapacity}" Origin="{Binding SeriesOrigin}" Style="{StaticResource Sparkline}" Stroke="{StaticResource TempBrush}" RangeMax="100" Values="{Binding TempSeries}"/>
+                                 Foreground="{DynamicResource TempBrush}" Tag="{Binding TempLevel}"/>
+                    <ui:SparklineControl Capacity="{Binding SeriesCapacity}" Origin="{Binding SeriesOrigin}" Style="{StaticResource Sparkline}" Stroke="{DynamicResource TempBrush}" RangeMax="100" Values="{Binding TempSeries}"/>
                     <TextBlock Text="{Binding TempDetail}" Style="{StaticResource Detail}"/>
                 </StackPanel>
             </Border>
@@ -599,16 +677,16 @@
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding FocusValue}" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="32" FontWeight="SemiBold"
+                            <TextBlock Text="{Binding FocusValue}" Style="{StaticResource LevelText}" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="32" FontWeight="SemiBold"
                                        Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"
-                                       Foreground="{Binding FocusLevel, Converter={StaticResource LevelBrush}, ConverterParameter={StaticResource TextPrimaryBrush}}"/>
-                            <Border Style="{StaticResource LevelPill}" Tag="{Binding FocusLevel}" Margin="10,4,0,0" BorderBrush="{Binding FocusLevel, Converter={StaticResource LevelBrush}}">
-                                <TextBlock Text="{Binding FocusLevel}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding FocusLevel, Converter={StaticResource LevelBrush}}"/>
+                                       Tag="{Binding FocusLevel}"/>
+                            <Border Style="{StaticResource LevelPill}" Tag="{Binding FocusLevel}" Margin="10,4,0,0">
+                                <TextBlock Text="{Binding FocusLevel}" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                         </StackPanel>
-                        <ui:SparklineControl x:Name="FocusChart" Probes="True" Capacity="{Binding SeriesCapacity}" Origin="{Binding SeriesOrigin}" Height="88" Margin="0,12,0,0" Stroke="{Binding FocusStroke}" RangeMax="{Binding FocusRangeMax}" Values="{Binding FocusSeries}"/>
+                        <ui:SparklineControl x:Name="FocusChart" Probes="True" Capacity="{Binding SeriesCapacity}" Origin="{Binding SeriesOrigin}" Height="88" Margin="0,12,0,0" Stroke="{DynamicResource FocusAccentBrush}" RangeMax="{Binding FocusRangeMax}" Values="{Binding FocusSeries}"/>
                         <!-- Always one line, so pointing at the chart does not resize the window. -->
-                        <TextBlock Text="{Binding ChartNote}" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,6,0,0"
+                        <TextBlock Text="{Binding ChartNote}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,6,0,0"
                                    TextTrimming="CharacterEllipsis" Typography.NumeralAlignment="Tabular"/>
                     </StackPanel>
                 </Border>
@@ -616,7 +694,7 @@
                     <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                                <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,8">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
@@ -642,10 +720,10 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Width="46" Margin="0,0,6,8">
-                                        <TextBlock Text="{Binding Label}" Foreground="{StaticResource TextMutedBrush}" FontSize="11"/>
+                                        <TextBlock Text="{Binding Label}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11"/>
                                         <ProgressBar Value="{Binding Percent, Mode=OneWay}" Style="{StaticResource CoreMeter}"
-                                                     Foreground="{Binding Level, Converter={StaticResource LevelBrush}, ConverterParameter={StaticResource CpuBrush}}"/>
-                                        <TextBlock Text="{Binding Text}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" Typography.NumeralAlignment="Tabular"/>
+                                                     Foreground="{DynamicResource CpuBrush}" Tag="{Binding Level}"/>
+                                        <TextBlock Text="{Binding Text}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Typography.NumeralAlignment="Tabular"/>
                                     </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -664,11 +742,11 @@
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Text="{Binding Label}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding Text}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="12" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right"/>
+                                            <TextBlock Text="{Binding Label}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Text}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right"/>
                                         </Grid>
                                         <ProgressBar Value="{Binding Percent, Mode=OneWay}" Style="{StaticResource CoreMeter}" Margin="0,4,0,0"
-                                                     Foreground="{Binding Level, Converter={StaticResource LevelBrush}, ConverterParameter={StaticResource GpuBrush}}"/>
+                                                     Foreground="{DynamicResource GpuBrush}" Tag="{Binding Level}"/>
                                     </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -680,7 +758,7 @@
                         <TextBlock Text="{Binding BreakdownTitle}" Style="{StaticResource Title}" Margin="0,0,0,10"/>
                         <ItemsControl ItemsSource="{Binding Breakdown}" Focusable="False" ContextMenuOpening="Breakdown_ContextMenuOpening">
                             <ItemsControl.ContextMenu>
-                                <ContextMenu Style="{StaticResource ProcessMenu}">
+                                <ContextMenu x:Name="ProcessRowMenu" Style="{StaticResource ProcessMenu}">
                                     <MenuItem x:Name="EndTaskItem" Header="_End task" Click="EndTask_Click" ToolTipService.ShowOnDisabled="True"/>
                                     <MenuItem x:Name="OpenLocationItem" Header="Open file _location" Click="OpenLocation_Click"/>
                                 </ContextMenu>
@@ -694,17 +772,11 @@
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Text="{Binding Label}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding Text}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="12" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right"/>
+                                            <TextBlock Text="{Binding Label}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Text}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right"/>
                                         </Grid>
-                                        <ProgressBar Value="{Binding Percent, Mode=OneWay}" Style="{StaticResource CoreMeter}" Margin="0,4,0,0">
-                                            <ProgressBar.Foreground>
-                                                <MultiBinding Converter="{StaticResource LevelAccent}">
-                                                    <Binding Path="Level"/>
-                                                    <Binding Path="DataContext.BreakdownBrush" RelativeSource="{RelativeSource AncestorType=Window}"/>
-                                                </MultiBinding>
-                                            </ProgressBar.Foreground>
-                                        </ProgressBar>
+                                        <ProgressBar Value="{Binding Percent, Mode=OneWay}" Style="{StaticResource CoreMeter}" Margin="0,4,0,0"
+                                                     Foreground="{DynamicResource FocusAccentBrush}" Tag="{Binding Level}"/>
                                     </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

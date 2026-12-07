@@ -77,9 +77,10 @@ public partial class App : Application
         return false;
     }
 
-    // --theme light|dark|system is saved with the other strip choices. It is
-    // saved before the single-instance check, so running it while WinMeter is
-    // open changes the strip of the copy already running.
+    // --theme light|dark|system is the theme choice of the home screen, saved
+    // with the other strip choices. It is saved before the single-instance
+    // check, so running it while WinMeter is open changes the strip of the copy
+    // already running, and its dashboard the next time that opens.
     private static void SaveTheme(string[] args)
     {
         var choice = ThemeChoices.FromArguments(args, out var invalid);

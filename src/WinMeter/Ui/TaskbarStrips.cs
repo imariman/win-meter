@@ -46,6 +46,15 @@ internal sealed class TaskbarStrips : IDisposable
         Refresh();
     }
 
+    // Repaints now rather than at the next sample, after the theme choice changed.
+    public void ApplyTheme()
+    {
+        foreach (var strip in Strips())
+        {
+            strip.ApplyTheme();
+        }
+    }
+
     public void Highlight(MeterKind? kind)
     {
         _highlight = kind;
