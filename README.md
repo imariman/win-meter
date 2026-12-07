@@ -30,6 +30,7 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 ## Features
 
 - **Labeled taskbar strip.** CPU, RAM, GPU, SSD, NET, and — when the machine has them — battery and temperature. Pick which ones to show.
+- **On every display.** With **Show my taskbar on all displays** on, each taskbar gets its own strip, drawn sharp at that display's scale.
 - **One click to the details.** Click a reading to open its detail screen, or the logo for the home screen.
 - **History you can zoom.** Switch charts between the last minute, 10 minutes, hour, and 24 hours. The 24-hour view shows one-minute averages.
 - **Look back at any moment.** Point to the chart on a detail screen to read the time and value there. The CPU and GPU charts also name the program using the most of each at that moment, and the RAM chart the program holding the most memory.
@@ -39,6 +40,7 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 - **Wi-Fi signal** when the active adapter is wireless.
 - **At-a-glance warnings.** Readings turn amber at 75% and red at 90%. Temperature uses the same marks at 75° and 90°. Battery turns amber under 30% and red at 15% while it is unplugged. The dashboard labels them *High* or *Critical* so color is never the only signal.
 - **Heat alert.** A Windows notification when the temperature stays at 90 °C or above for 2 minutes. It names the hottest sensor, and clicking it opens the temperature details. Turn it off with **Warn when hot**.
+- **Fits a light or dark taskbar.** The strip follows the Windows mode and switches as soon as you change it. Its text keeps at least 4.5:1 contrast in both. A high-contrast theme uses that theme's own colors.
 - **This PC at a glance.** Model, processor, memory, graphics adapter, and Windows version on the home screen.
 - **Portable single file.** One self-contained `WinMeter.exe` with the .NET runtime bundled. Nothing to install.
 - **No elevation, no telemetry.** Runs as a normal user, makes no network calls, and keeps every reading on your machine.
@@ -81,6 +83,7 @@ Start `WinMeter.exe`. A strip appears on the taskbar, just left of the notificat
 | --- | --- |
 | Click a reading | Open its detail screen. Click it again to close. |
 | Point to the chart on a detail screen | Show the time and value there. CPU and GPU add the busiest program, RAM the largest |
+| Right-click a process on the CPU, RAM or GPU screen | **End task** after you confirm, or **Open file location** in File Explorer |
 | Click the logo or right-click the strip | Open the home screen |
 | <kbd>Esc</kbd> or click elsewhere | Close the dashboard |
 
@@ -92,7 +95,7 @@ On the home screen you can:
 - turn **Warn when hot** on or off (shown only when Windows reports a temperature),
 - **Exit** WinMeter.
 
-The strip hides itself while the taskbar is vertical or auto-hidden.
+The strip hides itself while the taskbar is vertical or auto-hidden, and while a fullscreen window such as a video or a game covers its display. Strips on other displays stay.
 
 ### Heat alert
 
@@ -115,6 +118,14 @@ WinMeter.exe --once
 
 Rates are in bytes per second. If there is no console to write to, the line goes to `%TEMP%\winmeter-once.txt` instead.
 
+Keep the strip light or dark, for example when another tool changes how the taskbar looks:
+
+```powershell
+WinMeter.exe --theme light
+```
+
+Use `dark` for the dark strip, or `system` to follow Windows again, which is the default. `--theme=light` works too. WinMeter remembers the choice, also after a restart or with **Start with Windows**. If WinMeter is already running, its strip switches within a second. An unknown value changes nothing and is reported on the console.
+
 ## How it works
 
 WinMeter samples once per second on a background thread. It keeps the last hour of samples and one-minute averages for the last 24 hours, in memory only. Minutes with no samples, such as while the PC sleeps, stay blank on the chart. Each sample keeps the program that used the most CPU and the one that held the most memory, adding up the processes of a program, and the program of the process that used the most GPU. Each minute keeps the programs with the highest average.
@@ -135,7 +146,7 @@ WinMeter samples once per second on a background thread. It keeps the last hour 
 | Wi-Fi | `wlanapi.dll` signal of that adapter, when it is wireless |
 | This PC | Read-only registry values under `HKLM\HARDWARE` and `HKLM\SOFTWARE\Microsoft\Windows NT` |
 
-Taskbar choices and **Warn when hot** are stored per user under `HKCU\Software\WinMeter`. **Start with Windows** uses the standard `HKCU\...\Run` key.
+Taskbar choices, **Warn when hot**, and a theme set with `--theme` are stored per user under `HKCU\Software\WinMeter`. Otherwise the strip's colors follow `SystemUsesLightTheme` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`, the same setting the taskbar uses. **Start with Windows** uses the standard `HKCU\...\Run` key.
 
 ## Build from source
 
@@ -171,7 +182,8 @@ src/WinMeter/
 ├── Tray/                Wires the sampler to the strip and the dashboard
 ├── Ui/                  Taskbar strip, dashboard window, view model, sparkline
 ├── AutoStart.cs         "Start with Windows" (HKCU Run key)
-└── Format.cs            Byte, rate, and percent formatting
+├── Format.cs            Byte, rate, and percent formatting
+└── ProcessTarget.cs     End task and Open file location for a process row
 tests/WinMeter.Tests/    Unit tests for the history and chart layout
 ```
 
@@ -185,11 +197,15 @@ After the release is published, update the winget manifests for the new version.
 
 - Per-core CPU temperature is not read. Windows does not expose it without a kernel driver, and WinMeter does not install one. A chassis zone or an NVIDIA GPU temperature is shown when the machine reports it, and the reading stays hidden otherwise.
 - Disk throughput is the total across physical disks. Free space is listed per fixed drive, and the strip follows the system drive.
+- The strip's background is a solid color that matches the default Windows 11 taskbar. It does not copy the taskbar's transparency, or the accent color when **Show accent color on Start and taskbar** is on.
 - Network throughput follows one adapter: the one that carries the default route. Wi-Fi signal is added when that adapter is wireless.
-- The strip is placed for a horizontal taskbar at the bottom of the screen.
+- The strip is placed for a horizontal taskbar at the bottom of each display.
+- On Windows 11, the taskbar on an extra display has no window for its clock. WinMeter asks UI Automation where the clock starts and shows the strip there only after an answer; it asks again every 30 seconds, so a clock that grows wider can touch the strip for a moment.
+- Strips on extra displays were tested with simulated taskbars on one display. If a strip lands in the wrong place, open an issue with your display layout and the scale of each display.
 - History is not saved. It starts over when WinMeter restarts or the PC restarts.
 - Only the CPU, RAM and GPU charts name a program. The other charts show the time and value only. The RAM chart names the largest program, which is not always the one whose memory grew.
 - A process's GPU load is its busiest engine type, the way Task Manager counts it, and a program's GPU load is that of its busiest process. A process that starts using the GPU shows up after about 10 seconds: WinMeter refreshes its list of GPU counters every 10 seconds, and a new counter needs a second reading. A shorter burst, such as a brief video encode, may not be named.
+- **End task** is greyed out for a process that Windows does not let WinMeter end, such as one that runs as administrator or that Windows protects. It is never offered for System, for a process Windows marks as critical, or for WinMeter itself. A row with neither action, such as System, opens no menu.
 
 ## Contributing
 
@@ -200,7 +216,7 @@ Issues and pull requests are welcome.
 3. Run the unit tests with `dotnet test`, then run the app with `.\run.ps1` and check the strip and the dashboard on your machine.
 4. Open a pull request that explains what changed and why. Screenshots help for UI changes.
 
-When reporting a bug, include your Windows version, display scaling, taskbar position, and the output of `WinMeter.exe --once`.
+When reporting a bug, include your Windows version, display scaling, taskbar position, how many displays you use, and the output of `WinMeter.exe --once`.
 
 ## License
 

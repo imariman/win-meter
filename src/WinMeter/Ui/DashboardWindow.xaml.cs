@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 
 namespace WinMeter.Ui;
 
@@ -25,6 +26,8 @@ public partial class DashboardWindow : Window
     private bool _allowDeactivate;
     private DateTime _hiddenAt = DateTime.MinValue;
     private DateTime _suppressDismissUntil;
+    private int _dialogs;
+    private ProcessTarget? _menuTarget;
 
     public event EventHandler? Dismissed;
 
@@ -80,8 +83,9 @@ public partial class DashboardWindow : Window
 
         if (IsVisible && model.Focus == kind)
         {
+            // The dashboard stays up while one of its dialogs is open, and so does the highlight.
             Dismiss();
-            return false;
+            return IsVisible;
         }
 
         model.SetFocus(kind);
@@ -100,6 +104,18 @@ public partial class DashboardWindow : Window
     {
         base.OnRenderSizeChanged(sizeInfo);
         if (IsVisible && _allowDeactivate)
+        {
+            KeepAboveTaskbar();
+        }
+    }
+
+    // Opened from a strip on a display with another scale, the window changes
+    // DPI after it was placed with the old one. Its size in DIPs stays the same,
+    // so OnRenderSizeChanged does not run: place it again at the new scale.
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    {
+        base.OnDpiChanged(oldDpi, newDpi);
+        if (IsVisible)
         {
             PlaceNearCursor();
         }
@@ -165,7 +181,8 @@ public partial class DashboardWindow : Window
 
     private void Dismiss()
     {
-        if (!IsVisible)
+        // A dialog owned by the dashboard takes activation from it. Stay up behind it.
+        if (!IsVisible || _dialogs > 0)
         {
             return;
         }
@@ -243,6 +260,95 @@ public partial class DashboardWindow : Window
         System.Windows.Application.Current?.Shutdown();
     }
 
+    private void Breakdown_ContextMenuOpening(object sender, System.Windows.Controls.ContextMenuEventArgs e)
+    {
+        var row = (e.OriginalSource as FrameworkElement)?.DataContext as CoreLoad
+            ?? (e.OriginalSource as FrameworkContentElement)?.DataContext as CoreLoad;
+        if (row?.Pid is not int pid)
+        {
+            // Volumes and adapters share this list; only process rows have a menu.
+            e.Handled = true;
+            return;
+        }
+
+        // Read now: the rows refresh every second, and the menu acts on the one right-clicked.
+        var target = ProcessTarget.Read(pid, row.Label, row.Created);
+        if (!target.HasActions)
+        {
+            // Such as System, or a protected process with no readable path: nothing to click.
+            e.Handled = true;
+            return;
+        }
+
+        _menuTarget = target;
+        EndTaskItem.Visibility = target.CanEnd ? Visibility.Visible : Visibility.Collapsed;
+        EndTaskItem.IsEnabled = target.MayEnd;
+        EndTaskItem.ToolTip = target.MayEnd ? null : "Windows does not let WinMeter end this process.";
+        OpenLocationItem.IsEnabled = target.CanOpenLocation;
+    }
+
+    private void EndTask_Click(object sender, RoutedEventArgs e)
+    {
+        var target = _menuTarget;
+        if (target == null || !target.CanEnd || !target.MayEnd)
+        {
+            return;
+        }
+
+        var question = "End " + target.Title + "?" + Environment.NewLine + Environment.NewLine + "Any unsaved work in it will be lost.";
+        if (Prompt(question, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        var problem = target.End();
+        if (problem != null)
+        {
+            Prompt(problem, MessageBoxButton.OK, MessageBoxImage.Warning, MessageBoxResult.OK);
+        }
+    }
+
+    private void OpenLocation_Click(object sender, RoutedEventArgs e)
+    {
+        var target = _menuTarget;
+        if (target == null || !target.CanOpenLocation)
+        {
+            return;
+        }
+
+        try
+        {
+            target.OpenLocation();
+        }
+        catch (System.ComponentModel.Win32Exception error)
+        {
+            Prompt("WinMeter could not open File Explorer." + Environment.NewLine + Environment.NewLine + error.Message, MessageBoxButton.OK, MessageBoxImage.Warning, MessageBoxResult.OK);
+        }
+    }
+
+    private MessageBoxResult Prompt(string text, MessageBoxButton buttons, MessageBoxImage icon, MessageBoxResult fallback)
+    {
+        _dialogs++;
+        try
+        {
+            return MessageBox.Show(this, text, "WinMeter", buttons, icon, fallback);
+        }
+        finally
+        {
+            _dialogs--;
+
+            // Deactivation is ignored while a dialog is open. If another app took over meanwhile,
+            // hide now, once activation has settled.
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+            {
+                if (_dialogs == 0 && IsVisible && !IsActive)
+                {
+                    Dismiss();
+                }
+            }));
+        }
+    }
+
     private void RefreshChrome()
     {
         if (DataContext is not DashboardViewModel model)
@@ -270,6 +376,17 @@ public partial class DashboardWindow : Window
         var brush = new SolidColorBrush(color);
         brush.Freeze();
         return brush;
+    }
+
+    // A size change keeps x, so the window does not move sideways under the pointer when a list
+    // grows or shrinks. The bottom edge stays above the taskbar, as PlaceNearCursor puts it.
+    private void KeepAboveTaskbar()
+    {
+        var scale = Scale();
+        var area = System.Windows.Forms.Screen.FromHandle(new WindowInteropHelper(this).Handle).WorkingArea;
+        var top = area.Top / scale.Y;
+        var bottom = area.Bottom / scale.Y;
+        Top = Math.Max(top + 8, bottom - ActualHeight - 8);
     }
 
     private void PlaceNearCursor()

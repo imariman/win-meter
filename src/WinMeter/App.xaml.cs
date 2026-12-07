@@ -4,6 +4,7 @@ using System.Threading;
 using System.Windows;
 using WinMeter.Metrics;
 using WinMeter.Tray;
+using WinMeter.Ui;
 
 namespace WinMeter;
 
@@ -23,6 +24,7 @@ public partial class App : Application
             return;
         }
 
+        SaveTheme(e.Args);
         try
         {
             _instanceMutex = new Mutex(true, @"Local\WinMeter.SingleInstance", out var created);
@@ -73,6 +75,22 @@ public partial class App : Application
         }
 
         return false;
+    }
+
+    // --theme light|dark|system is saved with the other strip choices. It is
+    // saved before the single-instance check, so running it while WinMeter is
+    // open changes the strip of the copy already running.
+    private static void SaveTheme(string[] args)
+    {
+        var choice = ThemeChoices.FromArguments(args, out var invalid);
+        if (invalid != null)
+        {
+            Report("winmeter: unknown theme '" + invalid + "'. Use light, dark or system.");
+        }
+        else if (choice is { } value && !StripTheme.Save(value))
+        {
+            Report("winmeter: could not save the theme.");
+        }
     }
 
     private static int SampleOnce()
@@ -127,16 +145,33 @@ public partial class App : Application
 
     private static void WriteLine(string text)
     {
+        if (!TryWriteOut(text))
+        {
+            File.WriteAllText(Path.Combine(Path.GetTempPath(), "winmeter-once.txt"), text + Environment.NewLine);
+        }
+    }
+
+    // Writes to the console when there is one, and to the debug output when not.
+    private static void Report(string text)
+    {
+        if (!TryWriteOut(text))
+        {
+            System.Diagnostics.Debug.WriteLine(text);
+        }
+    }
+
+    private static bool TryWriteOut(string text)
+    {
         var handle = GetStdHandle(-11);
         if (handle == IntPtr.Zero || handle == new IntPtr(-1))
         {
-            File.WriteAllText(Path.Combine(Path.GetTempPath(), "winmeter-once.txt"), text + Environment.NewLine);
-            return;
+            return false;
         }
 
         using var stream = new FileStream(new Microsoft.Win32.SafeHandles.SafeFileHandle(handle, ownsHandle: false), FileAccess.Write);
         using var writer = new StreamWriter(stream) { AutoFlush = true };
         writer.WriteLine(text);
+        return true;
     }
 
     [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]

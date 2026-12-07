@@ -21,15 +21,16 @@ public class ProcessGroupsTests
     {
         var ranked = new[]
         {
-            new ProcessLoad("MsMpEng", 8, 300),
-            new ProcessLoad("chrome (4120)", 7, 900),
-            new ProcessLoad("chrome (7788)", 6, 800)
+            new ProcessLoad(3100, "MsMpEng", 8, 300),
+            new ProcessLoad(4120, "chrome (4120)", 7, 900),
+            new ProcessLoad(7788, "chrome (7788)", 6, 800)
         };
 
         var cpu = Assert.Single(ProcessGroups.Busiest(ranked, byCpu: true));
         var memory = Assert.Single(ProcessGroups.Busiest(ranked, byCpu: false));
 
         Assert.Equal("chrome", cpu.Name);
+        Assert.Equal(0, cpu.Pid);
         Assert.Equal(13, cpu.CpuPercent, 6);
         Assert.Equal("chrome", memory.Name);
         Assert.Equal(1700, memory.MemoryBytes);
@@ -38,7 +39,7 @@ public class ProcessGroupsTests
     [Fact]
     public void BusiestKeepsTheFirstRankedOnATie()
     {
-        var ranked = new[] { new ProcessLoad("a", 5, 0), new ProcessLoad("b", 5, 0) };
+        var ranked = new[] { new ProcessLoad(1, "a", 5, 0), new ProcessLoad(2, "b", 5, 0) };
 
         Assert.Equal("a", ProcessGroups.Busiest(ranked, byCpu: true)[0].Name);
     }
