@@ -24,6 +24,7 @@
     <Compile Include="..\..\src\WinMeter\Ui\SparklinePlot.cs" Link="Linked\SparklinePlot.cs" />
     <Compile Include="..\..\src\WinMeter\Ui\StripColors.cs" Link="Linked\StripColors.cs" />
     <Compile Include="..\..\src\WinMeter\Ui\ThemeChoice.cs" Link="Linked\ThemeChoice.cs" />
+    <Compile Include="..\..\src\WinMeter\Ui\StripLayout.cs" Link="Linked\StripLayout.cs" />
   </ItemGroup>
 
   <ItemGroup>

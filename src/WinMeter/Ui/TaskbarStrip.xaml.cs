@@ -52,7 +52,6 @@ public partial class TaskbarStrip : Window
     private WinEventDelegate? _foregroundProc;
     private IntPtr _foregroundHook;
     private bool _appBarRegistered;
-    private bool _seenRaised;
     private bool _closed;
     private StripPalette? _palette;
     private readonly Dictionary<TextBlock, string> _levels = new();
@@ -60,6 +59,7 @@ public partial class TaskbarStrip : Window
     // The taskbar this strip sits on: the main one or one on an extra display.
     private readonly IntPtr _taskbar;
     private readonly TaskbarTray _tray;
+    private readonly FullscreenSignal _fullscreen = new();
 
     private Snapshot? _shown;
 
@@ -209,19 +209,9 @@ public partial class TaskbarStrip : Window
         }
 
         UpdateLayout();
-        var scale = Taskbars.Scale(_taskbar);
-        var width = (int)Math.Round((ActualWidth > 1 ? ActualWidth : 320) * scale);
-        var height = (int)Math.Round(Height * scale);
-        var x = trayLeft - width - (int)Math.Round(6 * scale);
-        var y = bar.Top + (bar.Height - height) / 2;
-        var minimumX = bar.Left + (int)Math.Round(4 * scale);
-        if (x < minimumX)
-        {
-            x = minimumX;
-        }
-
+        var corner = StripLayout.Position(bar, trayLeft, ActualWidth > 1 ? ActualWidth : 320, Height, Taskbars.Scale(_taskbar));
         var handle = new WindowInteropHelper(this).EnsureHandle();
-        SetWindowPos(handle, IntPtr.Zero, x, y, 0, 0, NoSize | NoZOrder | NoActivate);
+        SetWindowPos(handle, IntPtr.Zero, corner.X, corner.Y, 0, 0, NoSize | NoZOrder | NoActivate);
         var appeared = !IsVisible;
         if (appeared)
         {
@@ -233,7 +223,7 @@ public partial class TaskbarStrip : Window
         // then, so it does not fight other topmost windows such as tooltips.
         if (appeared || IsBelow(handle, _taskbar))
         {
-            SetWindowPos(handle, TopmostBand, x, y, 0, 0, NoSize | NoActivate);
+            SetWindowPos(handle, TopmostBand, corner.X, corner.Y, 0, 0, NoSize | NoActivate);
         }
     }
 
@@ -241,17 +231,8 @@ public partial class TaskbarStrip : Window
     // Explorer has lowered for a fullscreen window on its display.
     private bool IsCovered(System.Drawing.Rectangle bar)
     {
-        var screen = System.Windows.Forms.Screen.FromHandle(_taskbar).Bounds;
-        if (bar.Width < bar.Height || bar.Height < 20 || bar.Top >= screen.Bottom - 4)
-        {
-            return true;
-        }
-
-        // Trust a lowered taskbar only once it has been seen raised, so a taskbar
-        // that is never topmost cannot keep its strip hidden for good.
-        var lowered = Taskbars.IsLowered(_taskbar);
-        _seenRaised |= !lowered;
-        return lowered && _seenRaised;
+        var display = System.Windows.Forms.Screen.FromHandle(_taskbar).Bounds;
+        return StripLayout.Unfit(bar, display) || _fullscreen.Hides(Taskbars.IsLowered(_taskbar));
     }
 
     private static bool IsBelow(IntPtr window, IntPtr other)
