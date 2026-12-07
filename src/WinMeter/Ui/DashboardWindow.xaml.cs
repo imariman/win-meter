@@ -33,6 +33,7 @@ public partial class DashboardWindow : Window
         InitializeComponent();
         var version = typeof(DashboardWindow).Assembly.GetName().Version;
         VersionText.Text = version == null ? string.Empty : "v" + version.ToString(3);
+        HeatAlertBox.ToolTip = Tray.HeatNotifier.RuleText;
         FocusChart.Probed += (_, index) => (DataContext as DashboardViewModel)?.Probe(index);
     }
 

@@ -38,7 +38,7 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 - **Every fixed drive.** The strip follows the system drive. The detail lists the others.
 - **Wi-Fi signal** when the active adapter is wireless.
 - **At-a-glance warnings.** Readings turn amber at 75% and red at 90%. Temperature uses the same marks at 75° and 90°. Battery turns amber under 30% and red at 15% while it is unplugged. The dashboard labels them *High* or *Critical* so color is never the only signal.
-- **Heat alert.** A Windows notification when the temperature stays at 90 °C or above for 2 minutes. It names the sensor, and clicking it opens the temperature details. Turn it off with **Warn when hot**.
+- **Heat alert.** A Windows notification when the temperature stays at 90 °C or above for 2 minutes. It names the hottest sensor, and clicking it opens the temperature details. Turn it off with **Warn when hot**.
 - **This PC at a glance.** Model, processor, memory, graphics adapter, and Windows version on the home screen.
 - **Portable single file.** One self-contained `WinMeter.exe` with the .NET runtime bundled. Nothing to install.
 - **No elevation, no telemetry.** Runs as a normal user, makes no network calls, and keeps every reading on your machine.
@@ -96,9 +96,11 @@ The strip hides itself while the taskbar is vertical or auto-hidden.
 
 ### Heat alert
 
-When the hottest sensor reads 90 °C or more for 2 minutes in a row, WinMeter shows one Windows notification that names the sensor, for example *TZ01 has been at 90 °C or above for 2 minutes*. Click it to open the temperature details. A warning icon stays in the notification area until you click it or the machine cools down.
+When the hottest sensor reads 90 °C or more for 2 minutes in a row, WinMeter shows one Windows notification that names the hottest sensor, for example *The temperature has been at 90 °C or above for 2 minutes. Hottest now: TZ01 at 93 °C.* Click it to open the temperature details.
 
-There is no second notification until the temperature has stayed below 80 °C for a minute. A dip below 90 °C, a missing reading, or a gap in sampling (sleep, for example) starts the 2-minute count over.
+While the warning is pending, a warning icon sits in the notification area. On Windows 11 it goes in the overflow flyout (the **^** arrow) unless you pin it. Click it to open the temperature details, or right-click it and choose **Dismiss**. It also goes away by itself once the machine has cooled down.
+
+There is no second notification until the temperature has stayed below 80 °C (or had no reading) for a minute. Every reading must be 90 °C or more: a single dip below 90 °C, a missing reading, or a gap in sampling (sleep, for example) starts the 2-minute count over.
 
 **Warn when hot** is on by default. The switch sits on the home screen next to **Start with Windows** and only appears when Windows reports a temperature.
 

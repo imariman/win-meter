@@ -1,32 +1,45 @@
+using System;
+using System.IO;
+using System.Security;
 using Microsoft.Win32;
 
 namespace WinMeter.Ui;
 
 internal static class AlertPreferences
 {
-    private const string KeyPath = @"Software\WinMeter";
     private const string WarnWhenHotValue = "WarnWhenHot";
 
-    private static bool? _warnWhenHot;
+    // Set only when the registry refused the last change, so the switch still
+    // holds for this session.
+    private static bool? _unsaved;
 
-    // Read once, then cached: the tray asks on every sample.
-    public static bool WarnWhenHot => _warnWhenHot ??= Read(WarnWhenHotValue, true);
+    // Read through, like StripPreferences: a change made outside the app counts.
+    public static bool WarnWhenHot => _unsaved ?? Read(WarnWhenHotValue, true);
 
     public static void SetWarnWhenHot(bool on)
     {
-        if (WarnWhenHot == on)
+        try
         {
-            return;
+            using var key = Registry.CurrentUser.CreateSubKey(StripPreferences.KeyPath, writable: true);
+            key.SetValue(WarnWhenHotValue, on ? 1 : 0, RegistryValueKind.DWord);
+            _unsaved = null;
         }
-
-        using var key = Registry.CurrentUser.CreateSubKey(KeyPath, writable: true);
-        key.SetValue(WarnWhenHotValue, on ? 1 : 0, RegistryValueKind.DWord);
-        _warnWhenHot = on;
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or SecurityException)
+        {
+            _unsaved = on;
+        }
     }
 
     private static bool Read(string name, bool fallback)
     {
-        using var key = Registry.CurrentUser.OpenSubKey(KeyPath, writable: false);
-        return key?.GetValue(name) is int number ? number != 0 : fallback;
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(StripPreferences.KeyPath, writable: false);
+            return key?.GetValue(name) is int number ? number != 0 : fallback;
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or SecurityException)
+        {
+            return fallback;
+        }
     }
 }

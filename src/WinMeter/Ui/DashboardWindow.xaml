@@ -528,7 +528,7 @@
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                     <CheckBox x:Name="StartupBox" Content="Start with Windows" Style="{StaticResource Switch}" VerticalAlignment="Center" Click="Startup_Click"/>
                     <CheckBox x:Name="HeatAlertBox" Content="Warn when hot" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="16,0,0,0" Click="HeatAlert_Click"
-                              ToolTip="Notify when the temperature stays at 90 °C or above for 2 minutes" Visibility="{Binding HasTemperature, Converter={StaticResource Show}}"/>
+                              Visibility="{Binding HasTemperature, Converter={StaticResource Show}}"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <TextBlock x:Name="VersionText" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
