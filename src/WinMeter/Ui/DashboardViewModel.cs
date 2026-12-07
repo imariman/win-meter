@@ -113,6 +113,7 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
     private IReadOnlyList<CoreLoad> _breakdown = Array.Empty<CoreLoad>();
     private string _breakdownTitle = "";
     private Brush _breakdownBrush = CpuBrush;
+    private IReadOnlyList<CoreLoad> _adapters = Array.Empty<CoreLoad>();
     private string _chartNote = "";
     private Snapshot? _latest;
     private IReadOnlyList<Snapshot> _history = Array.Empty<Snapshot>();
@@ -266,6 +267,9 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
     public string BreakdownTitle => _breakdownTitle;
     public Brush BreakdownBrush => _breakdownBrush;
     public bool ShowingBreakdown => _breakdown.Count > 0;
+    // GPU screen only, above its processes, when there is more than one adapter.
+    public IReadOnlyList<CoreLoad> Adapters => _adapters;
+    public bool ShowingAdapters => _adapters.Count > 0;
     public MeterKind? Focus => _focus;
     public bool ShowingAll => _focus == null;
     public bool ShowingOne => _focus != null;
@@ -414,6 +418,7 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
         var breakdown = new List<CoreLoad>();
         var breakdownTitle = "";
         var breakdownBrush = CpuBrush;
+        var adapters = new List<CoreLoad>();
         _focusSamples = latest != null && _focus != null ? Window() : Array.Empty<Snapshot>();
 
         if (latest != null && _focus != null)
@@ -553,11 +558,16 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
 
                     if (latest.Adapters.Length > 1)
                     {
-                        breakdownTitle = "Adapters";
                         foreach (var adapter in latest.Adapters)
                         {
-                            breakdown.Add(new CoreLoad(adapter.Name, adapter.Percent, AdapterText(adapter)));
+                            adapters.Add(new CoreLoad(adapter.Name, adapter.Percent, AdapterText(adapter)));
                         }
+                    }
+
+                    breakdownTitle = "Processes";
+                    foreach (var process in latest.TopGpu)
+                    {
+                        breakdown.Add(new CoreLoad(process.Name, process.Percent, Format.PercentPrecise(process.Percent) + " · " + EngineLabel(process.Engine)));
                     }
 
                     break;
@@ -628,8 +638,10 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
         Set(ref _breakdown, breakdown, nameof(Breakdown));
         Set(ref _breakdownTitle, breakdownTitle, nameof(BreakdownTitle));
         Set(ref _breakdownBrush, breakdownBrush, nameof(BreakdownBrush));
+        Set(ref _adapters, adapters, nameof(Adapters));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowingCores)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowingBreakdown)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowingAdapters)));
         UpdateNote();
     }
 
@@ -649,7 +661,7 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
         {
             note = _focus switch
             {
-                MeterKind.Cpu => "Point to the chart to see the busiest program",
+                MeterKind.Cpu or MeterKind.Gpu => "Point to the chart to see the busiest program",
                 MeterKind.Memory => "Point to the chart to see the largest program",
                 _ => "Point to the chart to see a reading"
             };
@@ -702,6 +714,11 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
                 break;
             case MeterKind.Gpu:
                 value = sample.GpuReady ? Format.Percent(sample.GpuPercent) : "—";
+                if (sample.TopGpu.Length > 0)
+                {
+                    program = sample.TopGpu[0].Name + " " + Format.PercentPrecise(sample.TopGpu[0].Percent);
+                }
+
                 break;
             case MeterKind.Battery:
                 value = sample.BatteryPresent ? Format.Percent(sample.BatteryPercent) : "—";
@@ -782,6 +799,19 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
         }
 
         return text;
+    }
+
+    private static string EngineLabel(string engine)
+    {
+        return engine switch
+        {
+            "Compute" => "compute",
+            "Copy" => "copy",
+            "VideoDecode" => "video decode",
+            "VideoEncode" => "video encode",
+            "VideoProcessing" => "video processing",
+            _ => engine
+        };
     }
 
     private Snapshot[] Window()
