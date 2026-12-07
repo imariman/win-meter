@@ -263,7 +263,9 @@ internal sealed record DashboardColors
     }
 
     // Parts that are not text but must be seen: focus rings, switches, meters,
-    // charts and the dots that name a reading.
+    // charts and the dots that name a reading. Focus rings on segments and
+    // switches are drawn outside the control, on the card or surface, because
+    // their filled states can be the focus color itself.
     public IReadOnlyList<(string Name, uint Color, uint Fill)> GraphicPairs =>
     [
         ("focus on surface", Focus, Surface),

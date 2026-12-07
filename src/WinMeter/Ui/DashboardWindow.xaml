@@ -246,22 +246,38 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- Keyboard focus of segments and switches: a ring 2px outside the control, on the card or
+             surface. Their filled states can be the focus color itself (the chosen segment in high
+             contrast, a switch that is on in light and high contrast), so a recolored border would
+             not show there. As a focus visual it shows for the keyboard only, above any clipping. -->
+        <Style x:Key="FocusRing">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Border Margin="-2" CornerRadius="9" BorderBrush="{DynamicResource FocusBrush}" BorderThickness="1" SnapsToDevicePixels="True"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <!-- One choice of a few, such as the chart range or the theme. The label brightens under
-             the pointer, so muted text never sits on the hover fill. -->
+             the pointer, so muted text never sits on the hover fill. Each segment keeps 2px around
+             it inside its row, for the focus ring, because the row can clip what lies outside it;
+             with the group's padding of 1, each fill still sits 3px inside the group. -->
         <Style x:Key="SegmentGroup" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="9"/>
-            <Setter Property="Padding" Value="3"/>
+            <Setter Property="Padding" Value="1"/>
             <Setter Property="HorizontalAlignment" Value="Left"/>
         </Style>
         <Style x:Key="Segment" TargetType="RadioButton">
+            <Setter Property="Margin" Value="0,2,2,2"/>
             <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
             <Setter Property="Padding" Value="10,5"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
@@ -280,9 +296,6 @@
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Chrome" Property="Opacity" Value="0.7"/>
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource FocusBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -328,7 +341,7 @@
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
@@ -346,9 +359,6 @@
                                 <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource SwitchKnobOnBrush}"/>
                                 <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
                                 <Setter TargetName="Knob" Property="Margin" Value="0,0,4,0"/>
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource FocusBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -415,9 +425,9 @@
 
             <Border Style="{StaticResource SegmentGroup}" Margin="0,0,0,12">
                 <StackPanel Orientation="Horizontal" AutomationProperties.Name="History range">
-                    <RadioButton x:Name="RangeMinuteButton" GroupName="Range" Content="1 min" Tag="60" Style="{StaticResource Segment}" Click="Range_Click" Margin="0,0,2,0"/>
-                    <RadioButton x:Name="RangeTenButton" GroupName="Range" Content="10 min" Tag="600" Style="{StaticResource Segment}" Click="Range_Click" Margin="0,0,2,0"/>
-                    <RadioButton x:Name="RangeHourButton" GroupName="Range" Content="1 hour" Tag="3600" Style="{StaticResource Segment}" Click="Range_Click" Margin="0,0,2,0"/>
+                    <RadioButton x:Name="RangeMinuteButton" GroupName="Range" Content="1 min" Tag="60" Style="{StaticResource Segment}" Click="Range_Click" Margin="2"/>
+                    <RadioButton x:Name="RangeTenButton" GroupName="Range" Content="10 min" Tag="600" Style="{StaticResource Segment}" Click="Range_Click"/>
+                    <RadioButton x:Name="RangeHourButton" GroupName="Range" Content="1 hour" Tag="3600" Style="{StaticResource Segment}" Click="Range_Click"/>
                     <RadioButton x:Name="RangeDayButton" GroupName="Range" Content="24 hours" Tag="86400" Style="{StaticResource Segment}" Click="Range_Click"
                                  ToolTip="One-minute averages"/>
                 </StackPanel>
@@ -449,10 +459,10 @@
                     <TextBlock Text="Theme" Style="{StaticResource Title}"/>
                     <Border Grid.Column="1" Style="{StaticResource SegmentGroup}" Margin="0,-4,-6,-4" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" AutomationProperties.Name="Theme">
-                            <RadioButton x:Name="ThemeSystemButton" GroupName="Theme" Content="System" Tag="system" Style="{StaticResource Segment}" Padding="10,3" Click="Theme_Click" Margin="0,0,2,0"
+                            <RadioButton x:Name="ThemeSystemButton" GroupName="Theme" AutomationProperties.Name="System theme" Content="System" Tag="system" Style="{StaticResource Segment}" Padding="10,3" Click="Theme_Click" Margin="2"
                                          ToolTip="Follow Windows: the strip follows the taskbar, this window the app mode"/>
-                            <RadioButton x:Name="ThemeLightButton" GroupName="Theme" Content="Light" Tag="light" Style="{StaticResource Segment}" Padding="10,3" Click="Theme_Click" Margin="0,0,2,0"/>
-                            <RadioButton x:Name="ThemeDarkButton" GroupName="Theme" Content="Dark" Tag="dark" Style="{StaticResource Segment}" Padding="10,3" Click="Theme_Click"/>
+                            <RadioButton x:Name="ThemeLightButton" GroupName="Theme" AutomationProperties.Name="Light theme" Content="Light" Tag="light" Style="{StaticResource Segment}" Padding="10,3" Click="Theme_Click"/>
+                            <RadioButton x:Name="ThemeDarkButton" GroupName="Theme" AutomationProperties.Name="Dark theme" Content="Dark" Tag="dark" Style="{StaticResource Segment}" Padding="10,3" Click="Theme_Click"/>
                         </StackPanel>
                     </Border>
                 </Grid>

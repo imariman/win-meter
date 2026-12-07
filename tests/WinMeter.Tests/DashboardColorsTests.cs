@@ -154,6 +154,11 @@ public class DashboardColorsTests
             Assert.True(DashboardColors.Contrast(text, fill) >= 4.5, $"{theme} {name}: {DashboardColors.Contrast(text, fill):0.00}");
         }
 
+        foreach (var (name, color, fill) in colors.GraphicPairs)
+        {
+            Assert.True(DashboardColors.Contrast(color, fill) >= 3, $"{theme} {name}: {DashboardColors.Contrast(color, fill):0.00}");
+        }
+
         Assert.Null(colors.WindowBorder);
     }
 
