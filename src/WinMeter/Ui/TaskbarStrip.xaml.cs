@@ -187,6 +187,8 @@ public partial class TaskbarStrip : Window
         Resources["StripBackground"] = palette.Background;
         Resources["StripHover"] = palette.Hover;
         Resources[TextKey] = palette.Text;
+        Resources["StripMuted"] = palette.Muted;
+        Resources["StripOutline"] = palette.Outline;
         Resources[HighKey] = palette.High;
         Resources[CriticalKey] = palette.Critical;
         Resources["StripCpu"] = palette.Cpu;
@@ -226,7 +228,8 @@ public partial class TaskbarStrip : Window
         var corner = StripLayout.Position(bar, trayLeft, ActualWidth > 1 ? ActualWidth : 320, Height, Taskbars.Scale(_taskbar));
         var handle = new WindowInteropHelper(this).EnsureHandle();
         SetWindowPos(handle, IntPtr.Zero, corner.X, corner.Y, 0, 0, NoSize | NoZOrder | NoActivate);
-        _tips.Clearance = (corner.Y - bar.Top) / Taskbars.Scale(_taskbar);
+        var scale = Taskbars.Scale(_taskbar);
+        _tips.Fit((corner.Y - bar.Top) / scale, (bar.Bottom - corner.Y) / scale - Height);
         var appeared = !IsVisible;
         if (appeared)
         {

@@ -23,7 +23,9 @@ internal sealed class StripPalette
     {
         Background = Solid(colors.Background);
         Hover = Solid(colors.Hover);
+        Outline = Hover;
         Text = Solid(colors.Text);
+        Muted = Solid(colors.Muted);
         High = Solid(colors.High);
         Critical = Solid(colors.Critical);
         Cpu = Solid(colors.Cpu);
@@ -36,13 +38,14 @@ internal sealed class StripPalette
     }
 
     // High contrast allows only the theme's own colors, so every text and the
-    // selection bar use the window text color, and hover adds no fill.
+    // selection bar use the window text color, and hover adds no fill. Tooltips
+    // are outlined in the text color, since the hover color is the window color.
     private StripPalette(Color window, Color windowText)
     {
         _window = window;
         _windowText = windowText;
         Background = Hover = Solid(window);
-        Text = High = Critical = Cpu = Memory = Gpu = Disk = Network = Battery = Temperature = Solid(windowText);
+        Text = Muted = Outline = High = Critical = Cpu = Memory = Gpu = Disk = Network = Battery = Temperature = Solid(windowText);
     }
 
     public Brush Background { get; }
@@ -50,6 +53,11 @@ internal sealed class StripPalette
     public Brush Hover { get; }
 
     public Brush Text { get; }
+
+    public Brush Muted { get; }
+
+    // The edge of the strip's tooltips.
+    public Brush Outline { get; }
 
     public Brush High { get; }
 

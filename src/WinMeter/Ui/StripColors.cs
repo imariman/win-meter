@@ -15,6 +15,7 @@ internal sealed class StripColors
         Background = 0x1C1C1C,
         Hover = 0x333333,
         Text = 0xF8FAFC,
+        Muted = 0xC1C2C4,
         High = 0xFBBF24,
         Critical = 0xF87171,
         Cpu = 0x60A5FA,
@@ -31,6 +32,7 @@ internal sealed class StripColors
         Background = 0xEEEEEE,
         Hover = 0xDDDDDD,
         Text = 0x1B1B1B,
+        Muted = 0x4D4D4D,
         High = 0x8F5200,
         Critical = 0xA11A1A,
         Cpu = 0x1D4ED8,
@@ -47,6 +49,10 @@ internal sealed class StripColors
     public uint Hover { get; init; }
 
     public uint Text { get; init; }
+
+    // Quieter text, for the names of the rows in the strip's tooltips. It keeps
+    // 7:1 on the background, which the tests check.
+    public uint Muted { get; init; }
 
     public uint High { get; init; }
 
@@ -71,6 +77,7 @@ internal sealed class StripColors
     public IReadOnlyList<(string Name, uint Color)> TextColors =>
     [
         (nameof(Text), Text),
+        (nameof(Muted), Muted),
         (nameof(High), High),
         (nameof(Critical), Critical),
         (nameof(Cpu), Cpu),

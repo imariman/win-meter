@@ -2,10 +2,11 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- The strip's hover cards. Colors are the strip's own palette resources
          (StripPalette, set by TaskbarStrip.ApplyTheme), so a card is light on a
-         light taskbar, dark on a dark one, and follows high contrast. -->
+         light taskbar, dark on a dark one, and in high contrast uses only the
+         theme's own colors. -->
     <Style TargetType="ToolTip">
         <Setter Property="Background" Value="{DynamicResource StripBackground}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource StripHover}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource StripOutline}"/>
         <Setter Property="Foreground" Value="{DynamicResource StripText}"/>
         <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
         <Setter Property="FontSize" Value="12"/>
@@ -13,7 +14,7 @@
         <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
         <Setter Property="UseLayoutRounding" Value="True"/>
-        <!-- The outer margin is transparent room for the shadow; StripTips.ShadowRoom matches it. -->
+        <!-- The outer margin is transparent room for the shadow; TipPlacement.ShadowRoom matches it. -->
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
@@ -30,12 +31,6 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
-        <Style.Triggers>
-            <!-- High contrast gives the hover fill the window color; outline the card in the text color instead. -->
-            <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
-                <Setter Property="BorderBrush" Value="{DynamicResource StripText}"/>
-            </DataTrigger>
-        </Style.Triggers>
     </Style>
 
     <Style x:Key="TipTitle" TargetType="TextBlock">
@@ -43,15 +38,10 @@
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
-    <!-- Labels are the text color, dimmed. Both palettes keep them above 7:1 contrast. -->
+    <!-- Labels use the muted text color. StripThemeTests keeps it at 7:1 or more on the background. -->
     <Style x:Key="TipLabel" TargetType="TextBlock">
-        <Setter Property="Opacity" Value="0.75"/>
+        <Setter Property="Foreground" Value="{DynamicResource StripMuted}"/>
         <Setter Property="Margin" Value="0,4,16,0"/>
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
-                <Setter Property="Opacity" Value="1"/>
-            </DataTrigger>
-        </Style.Triggers>
     </Style>
     <Style x:Key="TipValue" TargetType="TextBlock">
         <Setter Property="Margin" Value="0,4,0,0"/>

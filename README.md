@@ -73,9 +73,9 @@ Start `WinMeter.exe`. A strip appears on the taskbar, just left of the notificat
 
 | On the strip | Shows | Tooltip | Detail screen |
 | --- | --- | --- | --- |
-| **CPU** | Processor load | Load, frequency, busiest process | Chart, frequency, logical processors, busiest core, per-core load, busiest processes |
-| **RAM** | Physical memory in use | Load, used and total, busiest process | Chart, used, available, total, committed, busiest processes |
-| **GPU** | GPU engine load | Usage, dedicated memory, adapter, busiest process | Chart, adapter, usage, dedicated and shared memory, one row per adapter, busiest processes |
+| **CPU** | Processor load | Load, frequency, busiest program | Chart, frequency, logical processors, busiest core, per-core load, busiest processes |
+| **RAM** | Physical memory in use | Load, used and total, largest program | Chart, used, available, total, committed, busiest processes |
+| **GPU** | GPU engine load | Usage, dedicated memory, adapter, busiest program | Chart, adapter, usage, dedicated and shared memory, one row per adapter, busiest processes |
 | **SSD** | Space used on the system drive | Used, free space, read and write rates, drive | Read + write chart, volume, used, free, capacity, other fixed drives |
 | **NET** | Download rate of the active adapter | Download, upload, Wi-Fi signal, adapter | Download chart, adapter, download, upload, Wi-Fi signal |
 | **BAT** | Battery charge, on laptops | Charge, plugged in or charging, time remaining | Chart, plugged in or charging, time remaining |
