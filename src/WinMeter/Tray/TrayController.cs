@@ -11,12 +11,14 @@ internal sealed class TrayController : IDisposable
     private readonly DashboardWindow _dashboard = new();
     private readonly TaskbarStrips _strips = new();
     private readonly GlobalHotkey _hotkey = new();
+    private readonly HeatNotifier _heat = new();
     private bool _disposed;
 
     public TrayController(SystemSampler sampler)
     {
         _sampler = sampler;
         _dashboard.DataContext = _model;
+        _dashboard.HistorySource = _sampler.CopyBoth;
 
         _strips.OpenRequested += (_, _) =>
         {
@@ -32,6 +34,7 @@ internal sealed class TrayController : IDisposable
         _dashboard.Dismissed += (_, _) => _strips.Highlight(null);
         _hotkey.Pressed += (_, _) => _dashboard.ToggleFromHotkey();
         _dashboard.ShortcutCard.Hotkey = _hotkey;
+        _heat.Clicked += (_, _) => ShowTemperature();
         StripPreferences.Changed += OnStripChanged;
     }
 
@@ -54,6 +57,7 @@ internal sealed class TrayController : IDisposable
         _sampler.Updated -= OnSample;
         StripPreferences.Changed -= OnStripChanged;
         _hotkey.Dispose();
+        _heat.Dispose();
         _strips.Dispose();
         _dashboard.Close();
     }
@@ -94,6 +98,23 @@ internal sealed class TrayController : IDisposable
             var minutes = _sampler.CopyMinutes(out var firstMinute);
             _model.Apply(snapshot, history, firstSequence, minutes, firstMinute);
             _strips.Apply(snapshot);
+            _heat.Observe(snapshot);
         }));
+    }
+
+    private void ShowTemperature()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (_dashboard.IsVisible && _model.Focus == MeterKind.Temperature)
+        {
+            _dashboard.Activate();
+            return;
+        }
+
+        _strips.Highlight(_dashboard.ShowMeter(MeterKind.Temperature) ? MeterKind.Temperature : null);
     }
 }
