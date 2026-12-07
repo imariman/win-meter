@@ -127,7 +127,8 @@ internal static class StripTheme
     }
 
     // Stored with the other strip choices, so it survives a restart and a
-    // running copy picks it up on its next sample.
+    // running copy's strip picks it up on its next sample. The dashboard reads
+    // the same choice; see DashboardTheme.
     public static bool Save(ThemeChoice choice)
     {
         try
@@ -150,7 +151,7 @@ internal static class StripTheme
         }
     }
 
-    private static ThemeChoice Saved()
+    public static ThemeChoice Saved()
     {
         try
         {

@@ -32,6 +32,7 @@ internal sealed class TrayController : IDisposable
             _dashboard.ShowFromMenu();
         };
         _dashboard.Dismissed += (_, _) => _strips.Highlight(null);
+        _dashboard.ThemeChanged += (_, _) => _strips.ApplyTheme();
         _hotkey.Pressed += (_, _) => _dashboard.ToggleFromHotkey();
         _dashboard.ShortcutCard.Hotkey = _hotkey;
         _heat.Clicked += (_, _) => ShowTemperature();

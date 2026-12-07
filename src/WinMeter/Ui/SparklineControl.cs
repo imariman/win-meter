@@ -45,6 +45,35 @@ public class SparklineControl : FrameworkElement
         typeof(SparklineControl),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    // The chart's own lines. The defaults are the dark dashboard's; the
+    // dashboard sets them from its theme.
+    public static readonly DependencyProperty GridBrushProperty = DependencyProperty.Register(
+        nameof(GridBrush),
+        typeof(Brush),
+        typeof(SparklineControl),
+        new FrameworkPropertyMetadata(Frozen(Color.FromArgb(40, 255, 255, 255)), FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty GuideBrushProperty = DependencyProperty.Register(
+        nameof(GuideBrush),
+        typeof(Brush),
+        typeof(SparklineControl),
+        new FrameworkPropertyMetadata(Frozen(Color.FromArgb(22, 255, 255, 255)), FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty ProbeBrushProperty = DependencyProperty.Register(
+        nameof(ProbeBrush),
+        typeof(Brush),
+        typeof(SparklineControl),
+        new FrameworkPropertyMetadata(Frozen(Color.FromArgb(90, 255, 255, 255)), FrameworkPropertyMetadataOptions.AffectsRender));
+
+    // Rings the probed point, so it stands out from the line: the fill behind the chart.
+    public static readonly DependencyProperty RingBrushProperty = DependencyProperty.Register(
+        nameof(RingBrush),
+        typeof(Brush),
+        typeof(SparklineControl),
+        new FrameworkPropertyMetadata(Frozen(Color.FromRgb(0x17, 0x21, 0x36)), FrameworkPropertyMetadataOptions.AffectsRender));
+
+    private static readonly DashStyle GuideDashes = FrozenDashes();
+
     private double _pointerX = double.NaN;
     private int _probe = -1;
     private double _probeX;
@@ -69,6 +98,30 @@ public class SparklineControl : FrameworkElement
     {
         get => (bool)GetValue(ProbesProperty);
         set => SetValue(ProbesProperty, value);
+    }
+
+    public Brush GridBrush
+    {
+        get => (Brush)GetValue(GridBrushProperty);
+        set => SetValue(GridBrushProperty, value);
+    }
+
+    public Brush GuideBrush
+    {
+        get => (Brush)GetValue(GuideBrushProperty);
+        set => SetValue(GuideBrushProperty, value);
+    }
+
+    public Brush ProbeBrush
+    {
+        get => (Brush)GetValue(ProbeBrushProperty);
+        set => SetValue(ProbeBrushProperty, value);
+    }
+
+    public Brush RingBrush
+    {
+        get => (Brush)GetValue(RingBrushProperty);
+        set => SetValue(RingBrushProperty, value);
     }
 
     public IReadOnlyList<double>? Values
@@ -186,8 +239,8 @@ public class SparklineControl : FrameworkElement
             context.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, width, height));
         }
 
-        context.DrawLine(GridPen, new Point(0, height - 1), new Point(width, height - 1));
-        context.DrawLine(GuidePen, new Point(0, Math.Round(height / 2) + 0.5), new Point(width, Math.Round(height / 2) + 0.5));
+        context.DrawLine(new Pen(GridBrush, 1), new Point(0, height - 1), new Point(width, height - 1));
+        context.DrawLine(new Pen(GuideBrush, 1) { DashStyle = GuideDashes }, new Point(0, Math.Round(height / 2) + 0.5), new Point(width, Math.Round(height / 2) + 0.5));
 
         var values = Values;
         if (values == null || values.Count == 0)
@@ -280,22 +333,11 @@ public class SparklineControl : FrameworkElement
         {
             var x = Math.Round(Math.Clamp(_probeX, 0, width)) + 0.5;
             var y = height - 1 - (Math.Clamp(values[_probe], 0, max) / max) * (height - 2);
-            context.DrawLine(ProbePen, new Point(x, 0), new Point(x, height - 1));
+            context.DrawLine(new Pen(ProbeBrush, 1), new Point(x, 0), new Point(x, height - 1));
             context.DrawEllipse(halo, null, new Point(x, y), 5, 5);
-            context.DrawEllipse(Stroke, ProbeRing, new Point(x, y), 3, 3);
+            context.DrawEllipse(Stroke, new Pen(RingBrush, 1.5), new Point(x, y), 3, 3);
         }
     }
-
-    private static readonly Pen ProbePen = Frozen(new Pen(new SolidColorBrush(Color.FromArgb(90, 255, 255, 255)), 1));
-
-    private static readonly Pen ProbeRing = Frozen(new Pen(new SolidColorBrush(Color.FromRgb(0x17, 0x21, 0x36)), 1.5));
-
-    private static readonly Pen GridPen = Frozen(new Pen(new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)), 1));
-
-    private static readonly Pen GuidePen = Frozen(new Pen(new SolidColorBrush(Color.FromArgb(22, 255, 255, 255)), 1)
-    {
-        DashStyle = new DashStyle(new[] { 2d, 3d }, 0)
-    });
 
     // Fades the stroke color from the line down to nothing at the baseline.
     private Brush FillBrush()
@@ -316,9 +358,17 @@ public class SparklineControl : FrameworkElement
         return brush;
     }
 
-    private static Pen Frozen(Pen pen)
+    private static Brush Frozen(Color color)
     {
-        pen.Freeze();
-        return pen;
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    private static DashStyle FrozenDashes()
+    {
+        var dashes = new DashStyle(new[] { 2d, 3d }, 0);
+        dashes.Freeze();
+        return dashes;
     }
 }

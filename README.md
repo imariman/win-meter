@@ -42,7 +42,7 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 - **Wi-Fi signal** when the active adapter is wireless.
 - **At-a-glance warnings.** Readings turn amber at 75% and red at 90%. Temperature uses the same marks at 75° and 90°. Battery turns amber under 30% and red at 15% while it is unplugged. The dashboard labels them *High* or *Critical* so color is never the only signal.
 - **Heat alert.** A Windows notification when the temperature stays at 90 °C or above for 2 minutes. It names the hottest sensor, and clicking it opens the temperature details. Turn it off with **Warn when hot**.
-- **Fits a light or dark taskbar.** The strip follows the Windows mode and switches as soon as you change it. Its text keeps at least 4.5:1 contrast in both. A high-contrast theme uses that theme's own colors.
+- **Light and dark.** The strip follows the taskbar's mode and the dashboard follows the app mode, and both switch as soon as you change Windows. Choose **Light** or **Dark** on the home screen to keep one. Text keeps at least 4.5:1 contrast in both. A high-contrast theme uses that theme's own colors.
 - **This PC at a glance.** Model, processor, memory, graphics adapter, and Windows version on the home screen.
 - **Portable single file.** One self-contained `WinMeter.exe` with the .NET runtime bundled. Nothing to install.
 - **No elevation, no telemetry.** Runs as a normal user, makes no network calls, and keeps every reading on your machine.
@@ -95,6 +95,7 @@ On the home screen you can:
 
 - see the keyboard shortcut, and **Change** it: hold at least two of <kbd>Ctrl</kbd>, <kbd>Alt</kbd>, and <kbd>Shift</kbd> and press a key, or press <kbd>Delete</kbd> to turn it off,
 - choose which readings appear on the taskbar,
+- choose the **Theme**: **System** follows Windows, **Light** or **Dark** keeps the strip and the dashboard that way,
 - switch the chart range between **1 min**, **10 min**, **1 hour**, and **24 hours**,
 - turn **Start with Windows** on or off,
 - turn **Warn when hot** on or off (shown only when Windows reports a temperature),
@@ -126,13 +127,13 @@ WinMeter.exe --once
 
 Rates are in bytes per second. If there is no console to write to, the line goes to `%TEMP%\winmeter-once.txt` instead.
 
-Keep the strip light or dark, for example when another tool changes how the taskbar looks:
+Keep WinMeter light or dark, for example when another tool changes how the taskbar looks:
 
 ```powershell
 WinMeter.exe --theme light
 ```
 
-Use `dark` for the dark strip, or `system` to follow Windows again, which is the default. `--theme=light` works too. WinMeter remembers the choice, also after a restart or with **Start with Windows**. If WinMeter is already running, its strip switches within a second. An unknown value changes nothing and is reported on the console.
+Use `dark` for dark, or `system` to follow Windows again, which is the default. `--theme=light` works too. This is the same choice as **Theme** on the home screen, so it sets both the strip and the dashboard. WinMeter remembers it, also after a restart or with **Start with Windows**. If WinMeter is already running, its strip switches within a second and the dashboard the next time it opens. An unknown value changes nothing and is reported on the console.
 
 ### Export history
 
@@ -178,7 +179,7 @@ WinMeter samples once per second on a background thread. It keeps the last hour 
 | Wi-Fi | `wlanapi.dll` signal of that adapter, when it is wireless |
 | This PC | Read-only registry values under `HKLM\HARDWARE` and `HKLM\SOFTWARE\Microsoft\Windows NT` |
 
-Taskbar choices, **Warn when hot**, and a theme set with `--theme` are stored per user under `HKCU\Software\WinMeter`. Otherwise the strip's colors follow `SystemUsesLightTheme` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`, the same setting the taskbar uses. The keyboard shortcut is stored under `HKCU\Software\WinMeter` as well, and registered with `RegisterHotKey` on a message-only window. **Start with Windows** uses the standard `HKCU\...\Run` key.
+Taskbar choices, **Warn when hot**, and the theme (**Theme** on the home screen, or `--theme`) are stored per user under `HKCU\Software\WinMeter`. With the theme on **System**, the strip's colors follow `SystemUsesLightTheme` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`, the same setting the taskbar uses, and the dashboard follows `AppsUseLightTheme` there, the app mode. Both switch on the `WM_SETTINGCHANGE` "ImmersiveColorSet" broadcast. The keyboard shortcut is stored under `HKCU\Software\WinMeter` as well, and registered with `RegisterHotKey` on a message-only window. **Start with Windows** uses the standard `HKCU\...\Run` key.
 
 ## Build from source
 

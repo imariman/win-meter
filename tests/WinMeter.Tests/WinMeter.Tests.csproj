@@ -24,6 +24,7 @@
     <Compile Include="..\..\src\WinMeter\Metrics\GpuEngines.cs" Link="Linked\GpuEngines.cs" />
     <Compile Include="..\..\src\WinMeter\Ui\SparklinePlot.cs" Link="Linked\SparklinePlot.cs" />
     <Compile Include="..\..\src\WinMeter\Ui\StripColors.cs" Link="Linked\StripColors.cs" />
+    <Compile Include="..\..\src\WinMeter\Ui\DashboardColors.cs" Link="Linked\DashboardColors.cs" />
     <Compile Include="..\..\src\WinMeter\Ui\ThemeChoice.cs" Link="Linked\ThemeChoice.cs" />
     <Compile Include="..\..\src\WinMeter\Metrics\ProcessList.cs" Link="Linked\ProcessList.cs" />
     <Compile Include="..\..\src\WinMeter\ProcessTarget.cs" Link="Linked\ProcessTarget.cs" />
