@@ -10,6 +10,7 @@ internal sealed class TrayController : IDisposable
     private readonly DashboardViewModel _model = new();
     private readonly DashboardWindow _dashboard = new();
     private readonly TaskbarStrips _strips = new();
+    private readonly GlobalHotkey _hotkey = new();
     private readonly HeatNotifier _heat = new();
     private bool _disposed;
 
@@ -31,12 +32,15 @@ internal sealed class TrayController : IDisposable
             _dashboard.ShowFromMenu();
         };
         _dashboard.Dismissed += (_, _) => _strips.Highlight(null);
+        _hotkey.Pressed += (_, _) => _dashboard.ToggleFromHotkey();
+        _dashboard.ShortcutCard.Hotkey = _hotkey;
         _heat.Clicked += (_, _) => ShowTemperature();
         StripPreferences.Changed += OnStripChanged;
     }
 
     public void Start()
     {
+        _hotkey.Start();
         _strips.ApplyVisibility();
         _sampler.Updated += OnSample;
         _sampler.Start();
@@ -52,6 +56,7 @@ internal sealed class TrayController : IDisposable
         _disposed = true;
         _sampler.Updated -= OnSample;
         StripPreferences.Changed -= OnStripChanged;
+        _hotkey.Dispose();
         _heat.Dispose();
         _strips.Dispose();
         _dashboard.Close();

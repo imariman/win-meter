@@ -382,6 +382,7 @@
                     </WrapPanel>
                 </StackPanel>
             </Border>
+            <ui:ShortcutCard x:Name="ShortcutCard"/>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="This PC" Style="{StaticResource Title}" Margin="0,0,0,8"/>

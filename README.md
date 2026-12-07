@@ -32,6 +32,7 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 - **Labeled taskbar strip.** CPU, RAM, GPU, SSD, NET, and — when the machine has them — battery and temperature. Pick which ones to show.
 - **On every display.** With **Show my taskbar on all displays** on, each taskbar gets its own strip, drawn sharp at that display's scale.
 - **One click to the details.** Click a reading to open its detail screen, or the logo for the home screen.
+- **A shortcut from any app.** <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> opens and closes the home screen. Change it or turn it off on the home screen.
 - **History you can zoom.** Switch charts between the last minute, 10 minutes, hour, and 24 hours. The 24-hour view shows one-minute averages.
 - **Look back at any moment.** Point to the chart on a detail screen to read the time and value there. The CPU and GPU charts also name the program using the most of each at that moment, and the RAM chart the program holding the most memory.
 - **Export history as CSV.** Save the last 24 hours minute by minute and the newest hour of samples second by second, in one file for a spreadsheet or a script.
@@ -87,15 +88,19 @@ Start `WinMeter.exe`. A strip appears on the taskbar, just left of the notificat
 | Right-click a process on the CPU, RAM or GPU screen | **End task** after you confirm, or **Open file location** in File Explorer |
 | Click the logo or right-click the strip | Open the home screen |
 | <kbd>Esc</kbd> or click elsewhere | Close the dashboard |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>, in any app | Open the home screen by the notification area. Press it again to close the dashboard. |
 
 On the home screen you can:
 
+- see the keyboard shortcut, and **Change** it: hold at least two of <kbd>Ctrl</kbd>, <kbd>Alt</kbd>, and <kbd>Shift</kbd> and press a key, or press <kbd>Delete</kbd> to turn it off,
 - choose which readings appear on the taskbar,
 - switch the chart range between **1 min**, **10 min**, **1 hour**, and **24 hours**,
 - turn **Start with Windows** on or off,
 - turn **Warn when hot** on or off (shown only when Windows reports a temperature),
 - **Export history…** to a CSV file (see [Export history](#export-history)),
 - **Exit** WinMeter.
+
+If another app already uses the shortcut, WinMeter keeps running and the home screen says **Shortcut unavailable**. Choose **Change** and press a different one. WinMeter does not take shortcuts with the <kbd>Win</kbd> key, which Windows keeps for itself, or <kbd>Ctrl</kbd>+<kbd>Alt</kbd> combinations that type a character on one of your keyboard layouts, because <kbd>Ctrl</kbd>+<kbd>Alt</kbd> is <kbd>AltGr</kbd> there.
 
 The strip hides itself while the taskbar is vertical or auto-hidden, and while a fullscreen window such as a video or a game covers its display. Strips on other displays stay.
 
@@ -172,7 +177,7 @@ WinMeter samples once per second on a background thread. It keeps the last hour 
 | Wi-Fi | `wlanapi.dll` signal of that adapter, when it is wireless |
 | This PC | Read-only registry values under `HKLM\HARDWARE` and `HKLM\SOFTWARE\Microsoft\Windows NT` |
 
-Taskbar choices, **Warn when hot**, and a theme set with `--theme` are stored per user under `HKCU\Software\WinMeter`. Otherwise the strip's colors follow `SystemUsesLightTheme` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`, the same setting the taskbar uses. **Start with Windows** uses the standard `HKCU\...\Run` key.
+Taskbar choices, **Warn when hot**, and a theme set with `--theme` are stored per user under `HKCU\Software\WinMeter`. Otherwise the strip's colors follow `SystemUsesLightTheme` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`, the same setting the taskbar uses. The keyboard shortcut is stored under `HKCU\Software\WinMeter` as well, and registered with `RegisterHotKey` on a message-only window. **Start with Windows** uses the standard `HKCU\...\Run` key.
 
 ## Build from source
 
@@ -205,7 +210,7 @@ dotnet publish src\WinMeter\WinMeter.csproj -c Release -r win-x64 --self-contain
 src/WinMeter/
 ├── App.xaml(.cs)        Entry point, single-instance guard, --once mode
 ├── Metrics/             Sampling: CPU, memory, GPU, temperature, battery, disk, network, processes
-├── Tray/                Wires the sampler to the strip and the dashboard
+├── Tray/                Wires the sampler to the strip and the dashboard; the keyboard shortcut
 ├── Ui/                  Taskbar strip, dashboard window, view model, sparkline
 ├── AutoStart.cs         "Start with Windows" (HKCU Run key)
 ├── Format.cs            Byte, rate, and percent formatting

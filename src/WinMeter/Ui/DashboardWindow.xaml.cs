@@ -61,10 +61,11 @@ public partial class DashboardWindow : Window
             return;
         }
 
+        _byTray = false;
         ShowNearCursor();
     }
 
-    public void ShowFromMenu()
+    public void ShowFromMenu(bool byTray = false)
     {
         // The save dialog is modal to the dashboard; the strip stays clickable meanwhile.
         if (_exporting)
@@ -72,6 +73,7 @@ public partial class DashboardWindow : Window
             return;
         }
 
+        _byTray = byTray;
         ClearExportStatus();
         if (DataContext is DashboardViewModel model)
         {
@@ -96,6 +98,7 @@ public partial class DashboardWindow : Window
             return false;
         }
 
+        _byTray = false;
         ClearExportStatus();
         if (IsVisible && model.Focus == kind)
         {
@@ -484,6 +487,11 @@ public partial class DashboardWindow : Window
 
     private void PlaceNearCursor()
     {
+        if (_byTray && PlaceByTray())
+        {
+            return;
+        }
+
         UpdateLayout();
         var scale = Scale();
         var cursor = System.Windows.Forms.Cursor.Position;
