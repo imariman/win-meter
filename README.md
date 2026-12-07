@@ -82,6 +82,7 @@ Start `WinMeter.exe`. A strip appears on the taskbar, just left of the notificat
 | --- | --- |
 | Click a reading | Open its detail screen. Click it again to close. |
 | Point to the chart on a detail screen | Show the time and value there. CPU and GPU add the busiest program, RAM the largest |
+| Right-click a process on the CPU, RAM or GPU screen | **End task** after you confirm, or **Open file location** in File Explorer |
 | Click the logo or right-click the strip | Open the home screen |
 | <kbd>Esc</kbd> or click elsewhere | Close the dashboard |
 
@@ -169,7 +170,8 @@ src/WinMeter/
 ├── Tray/                Wires the sampler to the strip and the dashboard
 ├── Ui/                  Taskbar strip, dashboard window, view model, sparkline
 ├── AutoStart.cs         "Start with Windows" (HKCU Run key)
-└── Format.cs            Byte, rate, and percent formatting
+├── Format.cs            Byte, rate, and percent formatting
+└── ProcessTarget.cs     End task and Open file location for a process row
 tests/WinMeter.Tests/    Unit tests for the history and chart layout
 ```
 
@@ -191,6 +193,7 @@ After the release is published, update the winget manifests for the new version.
 - History is not saved. It starts over when WinMeter restarts or the PC restarts.
 - Only the CPU, RAM and GPU charts name a program. The other charts show the time and value only. The RAM chart names the largest program, which is not always the one whose memory grew.
 - A process's GPU load is its busiest engine type, the way Task Manager counts it, and a program's GPU load is that of its busiest process. A process that starts using the GPU shows up after about 10 seconds: WinMeter refreshes its list of GPU counters every 10 seconds, and a new counter needs a second reading. A shorter burst, such as a brief video encode, may not be named.
+- **End task** is greyed out for a process that Windows does not let WinMeter end, such as one that runs as administrator or that Windows protects. It is never offered for System, for a process Windows marks as critical, or for WinMeter itself. A row with neither action, such as System, opens no menu.
 
 ## Contributing
 
