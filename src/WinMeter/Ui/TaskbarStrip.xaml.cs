@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 using WinMeter.Metrics;
 
 namespace WinMeter.Ui;
@@ -19,8 +20,23 @@ public partial class TaskbarStrip : Window
     private const uint NoSize = 0x0001;
     private const uint NoMove = 0x0002;
     private const uint NoActivate = 0x0010;
+    private const uint ForegroundChanged = 0x0003;
+    private const uint OutOfContext = 0x0000;
+    private const uint SkipOwnProcess = 0x0002;
+    private const uint WindowAbove = 3;
+    private const uint AppBarNew = 0x00000000;
+    private const uint AppBarRemove = 0x00000001;
+    private const long FullscreenAppNotification = 2;
+    private static readonly IntPtr TopmostBand = new(-1);
+
+    // Explorer broadcasts this after it (re)creates the taskbar; app bars
+    // registered with the previous instance have to register again.
+    private static readonly uint TaskbarCreatedMessage = RegisterWindowMessage("TaskbarCreated");
+    private static readonly uint AppBarCallbackMessage = RegisterWindowMessage("WinMeter.AppBar");
 
     private delegate IntPtr WndProcDelegate(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
+
+    private delegate void WinEventDelegate(IntPtr hook, uint eventType, IntPtr window, int objectId, int childId, uint thread, uint time);
 
     private static readonly Brush NormalValue = Frozen(Color.FromRgb(0xF8, 0xFA, 0xFC));
     private static readonly Brush HighValue = Frozen(Color.FromRgb(0xFB, 0xBF, 0x24));
@@ -28,6 +44,14 @@ public partial class TaskbarStrip : Window
 
     private WndProcDelegate? _wndProc;
     private IntPtr _previousProc;
+
+    // After a shell event the strip is placed at once and once more shortly
+    // after, because the shell may still be reordering its own windows.
+    private readonly DispatcherTimer _settle = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private WinEventDelegate? _foregroundProc;
+    private IntPtr _foregroundHook;
+    private bool _appBarRegistered;
+    private bool _fullscreen;
 
     private Snapshot? _shown;
 
@@ -40,6 +64,11 @@ public partial class TaskbarStrip : Window
     public TaskbarStrip()
     {
         InitializeComponent();
+        _settle.Tick += (_, _) =>
+        {
+            _settle.Stop();
+            Place();
+        };
     }
 
     public void Apply(Snapshot snapshot)
@@ -131,9 +160,13 @@ public partial class TaskbarStrip : Window
         var barWidth = bar.Right - bar.Left;
         var barHeight = bar.Bottom - bar.Top;
         var screen = System.Windows.Forms.Screen.FromHandle(taskbar).Bounds;
-        if (barWidth < barHeight || barHeight < 20 || bar.Top >= screen.Bottom - 4)
+        if (barWidth < barHeight || barHeight < 20 || bar.Top >= screen.Bottom - 4 || _fullscreen)
         {
-            Hide();
+            if (IsVisible)
+            {
+                Hide();
+            }
+
             return;
         }
 
@@ -151,16 +184,36 @@ public partial class TaskbarStrip : Window
 
         Left = x;
         Top = y;
-        if (!IsVisible)
+        var appeared = !IsVisible;
+        if (appeared)
         {
             Show();
         }
 
+        // The taskbar lifts itself to the top of the topmost band whenever it is
+        // clicked or activated, which covers the strip. Lift the strip back only
+        // then, so it does not fight other topmost windows such as tooltips.
         var handle = new WindowInteropHelper(this).Handle;
-        if (handle != IntPtr.Zero)
+        if (handle != IntPtr.Zero && (appeared || IsBelow(handle, taskbar)))
         {
-            SetWindowPos(handle, new IntPtr(-1), 0, 0, 0, 0, NoMove | NoSize | NoActivate);
+            SetWindowPos(handle, TopmostBand, 0, 0, 0, 0, NoMove | NoSize | NoActivate);
         }
+    }
+
+    private static bool IsBelow(IntPtr window, IntPtr other)
+    {
+        var above = GetWindow(window, WindowAbove);
+        for (var i = 0; above != IntPtr.Zero && i < 4096; i++)
+        {
+            if (above == other)
+            {
+                return true;
+            }
+
+            above = GetWindow(above, WindowAbove);
+        }
+
+        return false;
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -171,7 +224,75 @@ public partial class TaskbarStrip : Window
         SetWindowLongPtr(handle, ExtendedStyleIndex, new IntPtr(style.ToInt64() | ToolWindowStyle | NoActivateStyle));
         _wndProc = FilterActivation;
         _previousProc = SetWindowLongPtr(handle, -4, Marshal.GetFunctionPointerForDelegate(_wndProc));
-        HwndSource.FromHwnd(handle)?.AddHook(KeepClickWithoutActivation);
+        var source = HwndSource.FromHwnd(handle);
+        source?.AddHook(KeepClickWithoutActivation);
+        source?.AddHook(OnShellMessage);
+
+        // The shell tells app bars when a fullscreen window (video, game,
+        // slideshow) opens or closes; that is the same moment it drops its own
+        // taskbar behind that window. Registering without ABM_SETPOS reserves
+        // no screen space: the strip only listens.
+        RegisterAppBar(handle);
+
+        // The taskbar lifts itself above the strip when it becomes active.
+        _foregroundProc = OnForegroundChanged;
+        _foregroundHook = SetWinEventHook(ForegroundChanged, ForegroundChanged, IntPtr.Zero, _foregroundProc, 0, 0, OutOfContext | SkipOwnProcess);
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _settle.Stop();
+        if (_foregroundHook != IntPtr.Zero)
+        {
+            UnhookWinEvent(_foregroundHook);
+            _foregroundHook = IntPtr.Zero;
+        }
+
+        if (_appBarRegistered)
+        {
+            var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>(), Window = new WindowInteropHelper(this).Handle };
+            SHAppBarMessage(AppBarRemove, ref data);
+            _appBarRegistered = false;
+        }
+
+        base.OnClosed(e);
+    }
+
+    private void RegisterAppBar(IntPtr handle)
+    {
+        var data = new AppBarData { Size = Marshal.SizeOf<AppBarData>(), Window = handle, CallbackMessage = AppBarCallbackMessage };
+        _appBarRegistered = SHAppBarMessage(AppBarNew, ref data) != UIntPtr.Zero;
+    }
+
+    private IntPtr OnShellMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (message == (int)AppBarCallbackMessage && wParam.ToInt64() == FullscreenAppNotification)
+        {
+            _fullscreen = lParam != IntPtr.Zero;
+            Settle();
+        }
+        else if (message == (int)TaskbarCreatedMessage)
+        {
+            // Explorer restarted; the new shell knows nothing about this app bar
+            // or about a fullscreen window the old one reported.
+            _fullscreen = false;
+            RegisterAppBar(window);
+            Settle();
+        }
+
+        return IntPtr.Zero;
+    }
+
+    private void OnForegroundChanged(IntPtr hook, uint eventType, IntPtr window, int objectId, int childId, uint thread, uint time)
+    {
+        Settle();
+    }
+
+    private void Settle()
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(Place));
+        _settle.Stop();
+        _settle.Start();
     }
 
     private IntPtr FilterActivation(IntPtr window, int message, IntPtr wParam, IntPtr lParam)
@@ -277,6 +398,21 @@ public partial class TaskbarStrip : Window
     [DllImport("user32.dll")]
     private static extern IntPtr CallWindowProc(IntPtr previous, IntPtr window, int message, IntPtr wParam, IntPtr lParam);
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetWindow(IntPtr window, uint command);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint RegisterWindowMessage(string name);
+
+    [DllImport("shell32.dll")]
+    private static extern UIntPtr SHAppBarMessage(uint message, ref AppBarData data);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SetWinEventHook(uint eventMin, uint eventMax, IntPtr module, WinEventDelegate callback, uint processId, uint threadId, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern bool UnhookWinEvent(IntPtr hook);
+
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
     private static extern int GetWindowLong32(IntPtr handle, int index);
 
@@ -296,5 +432,16 @@ public partial class TaskbarStrip : Window
         public int Top;
         public int Right;
         public int Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct AppBarData
+    {
+        public int Size;
+        public IntPtr Window;
+        public uint CallbackMessage;
+        public uint Edge;
+        public Rect32 Bounds;
+        public IntPtr Param;
     }
 }
