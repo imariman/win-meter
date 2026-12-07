@@ -11,7 +11,7 @@ namespace WinMeter.Ui;
 /// <summary>Shows the keyboard shortcut on the home screen and records a new one.</summary>
 public partial class ShortcutCard : UserControl
 {
-    private const string RecordingHint = "Hold two of Ctrl, Alt and Shift, then press a key. Esc cancels.";
+    private const string RecordingHint = "Hold at least two of Ctrl, Alt and Shift, then press a key. Esc cancels, Delete turns the shortcut off.";
 
     private GlobalHotkey? _hotkey;
     private bool _recording;
@@ -110,9 +110,9 @@ public partial class ShortcutCard : UserControl
 
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         var modifiers = Keyboard.Modifiers;
-        if (modifiers == ModifierKeys.None && key == Key.Tab)
+        if (key == Key.Tab && (modifiers & ~ModifierKeys.Shift) == 0)
         {
-            // Let focus move on; leaving the card cancels.
+            // Let Tab and Shift+Tab move focus on; leaving the card cancels.
             return;
         }
 
@@ -129,16 +129,48 @@ public partial class ShortcutCard : UserControl
             return;
         }
 
-        var next = new Shortcut(modifiers, key);
-        if (!next.IsUsable)
+        var next = modifiers == ModifierKeys.None && key is Key.Delete or Key.Back
+            ? Shortcut.Off
+            : new Shortcut(modifiers, key);
+        if (!next.IsOff)
         {
-            return;
+            var refusal = Refusal(next);
+            if (refusal != null)
+            {
+                // Keep recording, and say why these keys cannot be used.
+                KeyList.ItemsSource = Shortcut.With(Keyboard.Modifiers, "…");
+                ShowStatus(refusal, warn: true);
+                Announce();
+                return;
+            }
         }
 
         _recording = false;
-        _problem = _hotkey.TryChange(next) ? null : "Shortcut unavailable: another app uses " + next + ". Try a different one.";
+        var problem = _hotkey.TryChange(next);
+        _problem = problem == HotkeyProblem.None ? null : Describe(problem, next, _hotkey.Error);
         Refresh();
         Announce();
+    }
+
+    private static string? Refusal(Shortcut next)
+    {
+        return next.Check() switch
+        {
+            ShortcutVerdict.Usable => null,
+            ShortcutVerdict.WindowsKey => "Windows keeps shortcuts with the Windows key for itself. Try another.",
+            ShortcutVerdict.TypesCharacter => next + " types a character on your keyboard. Try another.",
+            _ => RecordingHint
+        };
+    }
+
+    private static string Describe(HotkeyProblem problem, Shortcut shortcut, int error)
+    {
+        return problem switch
+        {
+            HotkeyProblem.Taken => "Shortcut unavailable: another app uses " + shortcut + ". Choose another.",
+            HotkeyProblem.TypesCharacter => "Shortcut unavailable: " + shortcut + " types a character on your keyboard. Choose another.",
+            _ => "Shortcut unavailable: Windows refused " + shortcut + (error != 0 ? " (error " + error + ")" : string.Empty) + ". Choose another."
+        };
     }
 
     private void Card_PreviewKeyUp(object sender, KeyEventArgs e)
@@ -175,9 +207,13 @@ public partial class ShortcutCard : UserControl
             {
                 ShowStatus(_problem, warn: true);
             }
-            else if (_hotkey is { IsAvailable: false })
+            else if (_hotkey is { Problem: not HotkeyProblem.None })
             {
-                ShowStatus("Shortcut unavailable: another app uses " + shortcut + ". Choose another.", warn: true);
+                ShowStatus(Describe(_hotkey.Problem, shortcut, _hotkey.Error), warn: true);
+            }
+            else if (shortcut.IsOff)
+            {
+                ShowStatus("Turned off. Choose Change to set a shortcut.", warn: false);
             }
             else
             {

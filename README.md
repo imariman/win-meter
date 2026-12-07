@@ -31,7 +31,7 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 
 - **Labeled taskbar strip.** CPU, RAM, GPU, SSD, NET, and — when the machine has them — battery and temperature. Pick which ones to show.
 - **One click to the details.** Click a reading to open its detail screen, or the logo for the home screen.
-- **A shortcut from any app.** <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> opens and closes the home screen. Change it on the home screen.
+- **A shortcut from any app.** <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> opens and closes the home screen. Change it or turn it off on the home screen.
 - **History you can zoom.** Switch charts between the last minute, 10 minutes, hour, and 24 hours. The 24-hour view shows one-minute averages.
 - **Look back at any moment.** Point to the chart on a detail screen to read the time and value there. The CPU and GPU charts also name the program using the most of each at that moment, and the RAM chart the program holding the most memory.
 - **Per-core CPU and the busiest processes.** See the load on every logical processor, which core is the busiest, and which processes are using the CPU, the memory or the GPU.
@@ -88,13 +88,13 @@ Start `WinMeter.exe`. A strip appears on the taskbar, just left of the notificat
 
 On the home screen you can:
 
-- see the keyboard shortcut, and **Change** it to two of <kbd>Ctrl</kbd>, <kbd>Alt</kbd>, and <kbd>Shift</kbd> with a key,
+- see the keyboard shortcut, and **Change** it: hold at least two of <kbd>Ctrl</kbd>, <kbd>Alt</kbd>, and <kbd>Shift</kbd> and press a key, or press <kbd>Delete</kbd> to turn it off,
 - choose which readings appear on the taskbar,
 - switch the chart range between **1 min**, **10 min**, **1 hour**, and **24 hours**,
 - turn **Start with Windows** on or off,
 - **Exit** WinMeter.
 
-If another app already uses the shortcut, WinMeter keeps running and the home screen says **Shortcut unavailable**. Choose **Change** and press a different one.
+If another app already uses the shortcut, WinMeter keeps running and the home screen says **Shortcut unavailable**. Choose **Change** and press a different one. WinMeter does not take shortcuts with the <kbd>Win</kbd> key, which Windows keeps for itself, or <kbd>Ctrl</kbd>+<kbd>Alt</kbd> combinations that type a character on one of your keyboard layouts, because <kbd>Ctrl</kbd>+<kbd>Alt</kbd> is <kbd>AltGr</kbd> there.
 
 The strip hides itself while the taskbar is vertical or auto-hidden.
 

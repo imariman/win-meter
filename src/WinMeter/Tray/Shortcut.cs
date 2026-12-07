@@ -1,42 +1,54 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows.Input;
 using Microsoft.Win32;
 
 namespace WinMeter.Tray;
 
 /// <summary>
-/// A key and the modifiers held with it. WPF's <see cref="ModifierKeys"/> values
-/// (Alt 1, Control 2, Shift 4, Windows 8) are the ones RegisterHotKey takes.
+/// A key and the modifiers held with it, or <see cref="Off"/>. WPF's <see cref="ModifierKeys"/> values
+/// (Alt 1, Control 2, Shift 4, Windows 8) are the ones RegisterHotKey takes. The rules are in <see cref="ShortcutRules"/>.
 /// </summary>
 internal readonly record struct Shortcut(ModifierKeys Modifiers, Key Key)
 {
     private const string KeyPath = @"Software\WinMeter";
     private const string ValueName = "Shortcut";
-    private const ModifierKeys Allowed = ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift | ModifierKeys.Windows;
 
     // Ctrl+Alt+Shift+M. Windows reserves shortcuts with the Win key for itself, apps rarely
     // use all three of Ctrl, Alt and Shift, and AltGr+Shift+M types no character on common
-    // layouts (Ctrl+Alt is AltGr), so this one takes no key away from anyone.
-    public static Shortcut Default { get; } = new(ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift, Key.M);
+    // layouts (Ctrl+Alt is AltGr). Registration still checks the user's own layouts.
+    public static Shortcut Default { get; } = FromPacked(ShortcutRules.Default);
 
-    public int VirtualKey => KeyInterop.VirtualKeyFromKey(Key);
+    /// <summary>No shortcut: the user turned it off.</summary>
+    public static Shortcut Off { get; } = default;
 
-    /// <summary>
-    /// A shortcut that is safe to take from every app. Two modifiers keep it clear of everyday
-    /// ones such as Ctrl+C or Alt+F4; Esc and Tab stay with the app in front.
-    /// </summary>
-    public bool IsUsable =>
-        (Modifiers & ~Allowed) == 0
-        && CountOf(Modifiers) >= 2
-        && (Modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) != 0
-        && VirtualKey is > 0 and < 0xFF
-        && !IsModifier(Key)
-        && Key is not (Key.Escape or Key.Tab or Key.ImeProcessed or Key.DeadCharProcessed or Key.System or Key.None);
+    public bool IsOff => Key == Key.None;
 
-    /// <summary>The keys in the order Windows writes them: Win, Ctrl, Alt, Shift, then the key.</summary>
-    public IReadOnlyList<string> Parts => With(Modifiers, KeyName(Key));
+    public int VirtualKey => IsOff ? 0 : KeyInterop.VirtualKeyFromKey(Key);
+
+    public int Packed => IsOff ? ShortcutRules.Off : ShortcutRules.Pack((int)Modifiers, VirtualKey);
+
+    /// <summary>The keys in the order Windows writes them: Ctrl, Alt, Shift, then the key.</summary>
+    public IReadOnlyList<string> Parts => IsOff ? new[] { "Off" } : With(Modifiers, KeyName(Key));
+
+    public static Shortcut FromPacked(int packed)
+    {
+        if (packed == ShortcutRules.Off)
+        {
+            return Off;
+        }
+
+        var (modifiers, virtualKey) = ShortcutRules.Unpack(packed);
+        return new Shortcut((ModifierKeys)modifiers, KeyInterop.KeyFromVirtualKey(virtualKey));
+    }
+
+    public ShortcutVerdict Check()
+    {
+        return ShortcutRules.Check((int)Modifiers, VirtualKey, KeyboardLayouts.TypesText);
+    }
 
     public static IReadOnlyList<string> With(ModifierKeys modifiers, string last)
     {
@@ -65,21 +77,9 @@ internal readonly record struct Shortcut(ModifierKeys Modifiers, Key Key)
         return parts;
     }
 
-    private static int CountOf(ModifierKeys modifiers)
-    {
-        var count = 0;
-        for (var bits = (int)modifiers; bits != 0; bits &= bits - 1)
-        {
-            count++;
-        }
-
-        return count;
-    }
-
     public static bool IsModifier(Key key)
     {
-        return key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt
-            or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin;
+        return key != Key.None && ShortcutRules.IsModifierKey(KeyInterop.VirtualKeyFromKey(key));
     }
 
     public static Shortcut Load()
@@ -89,8 +89,10 @@ internal readonly record struct Shortcut(ModifierKeys Modifiers, Key Key)
             using var key = Registry.CurrentUser.OpenSubKey(KeyPath, writable: false);
             if (key?.GetValue(ValueName) is int packed)
             {
-                var saved = new Shortcut((ModifierKeys)((packed >> 16) & 0xFF), KeyInterop.KeyFromVirtualKey(packed & 0xFFFF));
-                if (saved.IsUsable)
+                var saved = FromPacked(packed);
+
+                // A shortcut that now types a character, on a layout added since, is kept and reported, not swapped.
+                if (saved.IsOff || saved.Check() is ShortcutVerdict.Usable or ShortcutVerdict.TypesCharacter)
                 {
                     return saved;
                 }
@@ -108,7 +110,7 @@ internal readonly record struct Shortcut(ModifierKeys Modifiers, Key Key)
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(KeyPath, writable: true);
-            key.SetValue(ValueName, ((int)Modifiers << 16) | VirtualKey, RegistryValueKind.DWord);
+            key.SetValue(ValueName, Packed, RegistryValueKind.DWord);
         }
         catch (Exception error) when (error is System.Security.SecurityException or UnauthorizedAccessException or System.IO.IOException)
         {
@@ -150,19 +152,101 @@ internal readonly record struct Shortcut(ModifierKeys Modifiers, Key Key)
                 return "Page Up";
             case Key.Next:
                 return "Page Down";
-            case Key.Escape:
-                return "Esc";
             case Key.Delete:
                 return "Del";
             case Key.Insert:
                 return "Ins";
         }
 
-        // Letters and punctuation: what the key types on the current keyboard layout.
-        var typed = MapVirtualKey((uint)KeyInterop.VirtualKeyFromKey(key), 2) & 0x7FFF;
-        return typed > ' ' ? char.ToUpper((char)typed).ToString() : key.ToString();
+        // Letters and punctuation: what the key types on the active layout, upper-cased the way that
+        // layout's language does it (the Turkish i key is İ, not I).
+        var typed = KeyboardLayouts.CharacterOf(KeyInterop.VirtualKeyFromKey(key), out var language);
+        return typed > ' ' ? char.ToUpper(typed, language).ToString() : key.ToString();
+    }
+}
+
+/// <summary>The user's keyboard layouts, for what a key types.</summary>
+internal static class KeyboardLayouts
+{
+    /// <summary>Whether <paramref name="virtualKey"/> with these modifiers types a character, or starts one, on any installed layout.</summary>
+    public static bool TypesText(int modifiers, int virtualKey)
+    {
+        var count = GetKeyboardLayoutList(0, null);
+        if (count <= 0)
+        {
+            return false;
+        }
+
+        var layouts = new IntPtr[count];
+        count = GetKeyboardLayoutList(count, layouts);
+        var state = new byte[256];
+        if ((modifiers & ShortcutRules.Shift) != 0)
+        {
+            state[0x10] = state[0xA0] = 0x80;
+        }
+
+        if ((modifiers & ShortcutRules.Control) != 0)
+        {
+            state[0x11] = state[0xA2] = 0x80;
+        }
+
+        if ((modifiers & ShortcutRules.Alt) != 0)
+        {
+            // Right Alt, which is AltGr on the layouts that have one.
+            state[0x12] = state[0xA5] = 0x80;
+        }
+
+        var buffer = new StringBuilder(8);
+        for (var i = 0; i < count; i++)
+        {
+            var scanCode = MapVirtualKeyEx((uint)virtualKey, 0, layouts[i]);
+
+            // Flag 4 leaves the keyboard's dead-key state alone, so asking does not change what the user types next.
+            var result = ToUnicodeEx((uint)virtualKey, scanCode, state, buffer, buffer.Capacity, 4, layouts[i]);
+            if (result < 0)
+            {
+                return true;
+            }
+
+            for (var j = 0; j < result && j < buffer.Length; j++)
+            {
+                if (!char.IsControl(buffer[j]))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The character the key types on its own on the active layout, and that layout's culture.</summary>
+    public static char CharacterOf(int virtualKey, out CultureInfo language)
+    {
+        var layout = GetKeyboardLayout(0);
+        language = CultureInfo.CurrentCulture;
+        try
+        {
+            language = CultureInfo.GetCultureInfo((int)(layout.ToInt64() & 0xFFFF));
+        }
+        catch (CultureNotFoundException)
+        {
+        }
+
+        // MAPVK_VK_TO_CHAR. The high bit marks a dead key.
+        return (char)(MapVirtualKeyEx((uint)virtualKey, 2, layout) & 0x7FFF);
     }
 
     [DllImport("user32.dll")]
-    private static extern uint MapVirtualKey(uint code, uint mapType);
+    private static extern int GetKeyboardLayoutList(int count, [Out] IntPtr[]? layouts);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetKeyboardLayout(uint thread);
+
+    // The W form: the A form turns ş into s and ğ into g through the ANSI code page.
+    [DllImport("user32.dll", EntryPoint = "MapVirtualKeyExW", CharSet = CharSet.Unicode)]
+    private static extern uint MapVirtualKeyEx(uint code, uint mapType, IntPtr layout);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int ToUnicodeEx(uint virtualKey, uint scanCode, byte[] keyState, [Out] StringBuilder buffer, int size, uint flags, IntPtr layout);
 }

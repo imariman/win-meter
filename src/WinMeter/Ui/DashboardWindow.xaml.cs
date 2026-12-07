@@ -49,6 +49,7 @@ public partial class DashboardWindow : Window
             return;
         }
 
+        _byTray = false;
         ShowNearCursor();
     }
 
