@@ -13,8 +13,9 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
   </ItemGroup>
 
-  <!-- The app is a WPF executable. These files have no WPF or Win32 dependencies, so they are
-       compiled in here directly instead of referencing the app. -->
+  <!-- The app is a WPF executable. These files have no WPF dependencies, so they are compiled
+       in here directly instead of referencing the app. ProcessList and ProcessTarget call ntdll
+       and kernel32, so the tests run on 64-bit Windows. -->
   <ItemGroup>
     <Compile Include="..\..\src\WinMeter\Metrics\Snapshot.cs" Link="Linked\Snapshot.cs" />
     <Compile Include="..\..\src\WinMeter\Metrics\Readings.cs" Link="Linked\Readings.cs" />
@@ -24,6 +25,10 @@
     <Compile Include="..\..\src\WinMeter\Ui\SparklinePlot.cs" Link="Linked\SparklinePlot.cs" />
     <Compile Include="..\..\src\WinMeter\Ui\StripColors.cs" Link="Linked\StripColors.cs" />
     <Compile Include="..\..\src\WinMeter\Ui\ThemeChoice.cs" Link="Linked\ThemeChoice.cs" />
+    <Compile Include="..\..\src\WinMeter\Metrics\ProcessList.cs" Link="Linked\ProcessList.cs" />
+    <Compile Include="..\..\src\WinMeter\ProcessTarget.cs" Link="Linked\ProcessTarget.cs" />
+    <Compile Include="..\..\src\WinMeter\Ui\StripLayout.cs" Link="Linked\StripLayout.cs" />
+    <Compile Include="..\..\src\WinMeter\Ui\TrayEdgeCache.cs" Link="Linked\TrayEdgeCache.cs" />
     <Compile Include="..\..\src\WinMeter\Tray\ShortcutRules.cs" Link="Linked\ShortcutRules.cs" />
   </ItemGroup>
 

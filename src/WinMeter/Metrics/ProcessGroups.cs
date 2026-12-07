@@ -69,8 +69,9 @@ internal static class ProcessGroups
             }
         }
 
+        // A program can be several processes, so it carries no single pid.
         var sum = totals[best];
-        return new[] { new ProcessLoad(best, sum.Cpu, sum.Memory) };
+        return new[] { new ProcessLoad(0, best, sum.Cpu, sum.Memory) };
     }
 
     // The program of the busiest GPU process, with that process's load. Unlike CPU and memory,

@@ -13,6 +13,7 @@ internal sealed class ProcessList : IDisposable
     private const uint StatusInfoLengthMismatch = 0xC0000004;
     private readonly Dictionary<int, long> _previous = new();
     private readonly Dictionary<int, string> _names = new();
+    private readonly Dictionary<int, long> _created = new();
     private IntPtr _buffer;
     private int _length;
     private bool _hasPrevious;
@@ -20,10 +21,14 @@ internal sealed class ProcessList : IDisposable
     // The name of every process the last Sample saw, by pid, for counters that only carry a pid.
     public IReadOnlyDictionary<int, string> Names => _names;
 
+    // When each of those processes started, as a FILETIME, by pid.
+    public IReadOnlyDictionary<int, long> Created => _created;
+
     public (ProcessLoad[] Cpu, ProcessLoad[] Memory) Sample(double elapsedSeconds, int processors)
     {
         var rows = Read();
         _names.Clear();
+        _created.Clear();
         if (rows == null)
         {
             return (Array.Empty<ProcessLoad>(), Array.Empty<ProcessLoad>());
@@ -34,6 +39,7 @@ internal sealed class ProcessList : IDisposable
             if (row.Pid != 0 && row.Name.Length > 0)
             {
                 _names[row.Pid] = row.Name;
+                _created[row.Pid] = row.Created;
             }
         }
 
@@ -48,7 +54,7 @@ internal sealed class ProcessList : IDisposable
 
             if (row.Memory > 0)
             {
-                memory.Add(new Ranked(row.Pid, row.Name, 0, row.Memory));
+                memory.Add(new Ranked(row.Pid, row.Name, row.Created, 0, row.Memory));
             }
 
             if (_hasPrevious && elapsedSeconds > 0 && _previous.TryGetValue(row.Pid, out var before))
@@ -62,7 +68,7 @@ internal sealed class ProcessList : IDisposable
                 var percent = delta / 10_000_000d / elapsedSeconds / Math.Max(1, processors) * 100;
                 if (percent >= 0.1)
                 {
-                    cpu.Add(new Ranked(row.Pid, row.Name, Math.Clamp(percent, 0, 100), row.Memory));
+                    cpu.Add(new Ranked(row.Pid, row.Name, row.Created, Math.Clamp(percent, 0, 100), row.Memory));
                 }
             }
         }
@@ -128,12 +134,13 @@ internal sealed class ProcessList : IDisposable
         {
             var next = Marshal.ReadInt32(_buffer, offset);
             var pid = (int)Marshal.ReadInt64(_buffer, offset + 80);
+            var created = Marshal.ReadInt64(_buffer, offset + 32);
             var user = Marshal.ReadInt64(_buffer, offset + 40);
             var kernel = Marshal.ReadInt64(_buffer, offset + 48);
             var privateBytes = Marshal.ReadInt64(_buffer, offset + 8);
             var workingSet = Marshal.ReadInt64(_buffer, offset + 144);
             var memory = privateBytes > 0 ? privateBytes : workingSet;
-            rows.Add(new Raw(pid, NameAt(offset), user + kernel, memory < 0 ? 0 : memory));
+            rows.Add(new Raw(pid, NameAt(offset), created, user + kernel, memory < 0 ? 0 : memory));
             if (next <= 0)
             {
                 break;
@@ -207,7 +214,7 @@ internal sealed class ProcessList : IDisposable
         {
             var item = ranked[i];
             var name = duplicate.Contains(item.Name) ? item.Name + " (" + item.Pid + ")" : item.Name;
-            result[i] = new ProcessLoad(name, cpu ? item.Cpu : 0, item.Memory);
+            result[i] = new ProcessLoad(item.Pid, name, cpu ? item.Cpu : 0, item.Memory) { Created = item.Created };
         }
 
         return result;
@@ -216,7 +223,7 @@ internal sealed class ProcessList : IDisposable
     [DllImport("ntdll.dll")]
     private static extern uint NtQuerySystemInformation(int systemInformationClass, IntPtr buffer, int length, out int returnLength);
 
-    private readonly record struct Raw(int Pid, string Name, long Time, long Memory);
+    private readonly record struct Raw(int Pid, string Name, long Created, long Time, long Memory);
 
-    private readonly record struct Ranked(int Pid, string Name, double Cpu, long Memory);
+    private readonly record struct Ranked(int Pid, string Name, long Created, double Cpu, long Memory);
 }

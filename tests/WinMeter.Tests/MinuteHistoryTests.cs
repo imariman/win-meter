@@ -53,6 +53,10 @@ public class MinuteHistoryTests
         Assert.Equal(21, minute.TopCpu[0].CpuPercent, 6);
         Assert.Equal("chrome", minute.TopMemory[0].Name);
         Assert.Equal(2400, minute.TopMemory[0].MemoryBytes);
+
+        // A minute's leader is a program, not one process, so it gets no End task menu.
+        Assert.Equal(0, minute.TopCpu[0].Pid);
+        Assert.Equal(0, minute.TopMemory[0].Pid);
     }
 
     [Fact]
