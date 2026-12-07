@@ -1,83 +1,53 @@
 using System;
 using System.IO;
 using System.Security;
+using System.Windows;
 using System.Windows.Media;
 using Microsoft.Win32;
 
 namespace WinMeter.Ui;
 
-// Colors for the taskbar strip. The background matches the opaque Windows 11
-// taskbar, and the hover and selected fills are solid so they never stack.
-// Every text color keeps at least 4.5:1 contrast (WCAG AA) on the background
-// and on both fills. Dark keeps the dashboard accents; light uses deeper tones
-// of the same hues.
+// Frozen brushes for the taskbar strip, made from StripColors or, in a
+// high-contrast theme, from the system window and text colors.
 internal sealed class StripPalette
 {
-    public static readonly StripPalette Dark = new(
-        background: 0x1C1C1C,
-        hover: 0x292929,
-        selected: 0x313131,
-        text: 0xF8FAFC,
-        high: 0xFBBF24,
-        critical: 0xF87171,
-        cpu: 0x60A5FA,
-        memory: 0x4ADE80,
-        gpu: 0xF472B6,
-        disk: 0x2DD4BF,
-        network: 0xA78BFA,
-        battery: 0xFB923C,
-        temperature: 0xFB7185);
+    public static readonly StripPalette Dark = new(StripColors.Dark);
+    public static readonly StripPalette Light = new(StripColors.Light);
 
-    public static readonly StripPalette Light = new(
-        background: 0xEEEEEE,
-        hover: 0xFAFAFA,
-        selected: 0xFFFFFF,
-        text: 0x1B1B1B,
-        high: 0x8F5200,
-        critical: 0xB42318,
-        cpu: 0x1D4ED8,
-        memory: 0x166534,
-        gpu: 0xBE185D,
-        disk: 0x0F766E,
-        network: 0x6D28D9,
-        battery: 0x9A3412,
-        temperature: 0xBE123C);
+    private static StripPalette? _highContrast;
 
-    private StripPalette(
-        uint background,
-        uint hover,
-        uint selected,
-        uint text,
-        uint high,
-        uint critical,
-        uint cpu,
-        uint memory,
-        uint gpu,
-        uint disk,
-        uint network,
-        uint battery,
-        uint temperature)
+    private readonly Color _window;
+    private readonly Color _windowText;
+
+    private StripPalette(StripColors colors)
     {
-        Background = Solid(background);
-        Hover = Solid(hover);
-        Selected = Solid(selected);
-        Text = Solid(text);
-        High = Solid(high);
-        Critical = Solid(critical);
-        Cpu = Solid(cpu);
-        Memory = Solid(memory);
-        Gpu = Solid(gpu);
-        Disk = Solid(disk);
-        Network = Solid(network);
-        Battery = Solid(battery);
-        Temperature = Solid(temperature);
+        Background = Solid(colors.Background);
+        Hover = Solid(colors.Hover);
+        Text = Solid(colors.Text);
+        High = Solid(colors.High);
+        Critical = Solid(colors.Critical);
+        Cpu = Solid(colors.Cpu);
+        Memory = Solid(colors.Memory);
+        Gpu = Solid(colors.Gpu);
+        Disk = Solid(colors.Disk);
+        Network = Solid(colors.Network);
+        Battery = Solid(colors.Battery);
+        Temperature = Solid(colors.Temperature);
+    }
+
+    // High contrast allows only the theme's own colors, so every text and the
+    // selection bar use the window text color, and hover adds no fill.
+    private StripPalette(Color window, Color windowText)
+    {
+        _window = window;
+        _windowText = windowText;
+        Background = Hover = Solid(window);
+        Text = High = Critical = Cpu = Memory = Gpu = Disk = Network = Battery = Temperature = Solid(windowText);
     }
 
     public Brush Background { get; }
 
     public Brush Hover { get; }
-
-    public Brush Selected { get; }
 
     public Brush Text { get; }
 
@@ -99,9 +69,28 @@ internal sealed class StripPalette
 
     public Brush Temperature { get; }
 
+    // Reuses the last palette while the system colors stay the same, so the
+    // strip does not repaint on every check.
+    public static StripPalette HighContrast()
+    {
+        var window = SystemColors.WindowColor;
+        var windowText = SystemColors.WindowTextColor;
+        if (_highContrast is not { } cached || cached._window != window || cached._windowText != windowText)
+        {
+            _highContrast = new StripPalette(window, windowText);
+        }
+
+        return _highContrast;
+    }
+
     private static Brush Solid(uint rgb)
     {
-        var brush = new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
+        return Solid(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
+    }
+
+    private static Brush Solid(Color color)
+    {
+        var brush = new SolidColorBrush(color);
         brush.Freeze();
         return brush;
     }
@@ -110,32 +99,59 @@ internal sealed class StripPalette
 internal static class StripTheme
 {
     private const string PersonalizeKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
-
-    // Set by --theme light or --theme dark. Null follows the taskbar.
-    public static bool? ForcedLight { get; set; }
+    private const string SettingsKey = @"Software\WinMeter";
+    private const string ThemeValue = "Theme";
 
     public static StripPalette Current()
     {
-        return (ForcedLight ?? TaskbarIsLight()) ? StripPalette.Light : StripPalette.Dark;
+        if (SystemParameters.HighContrast)
+        {
+            return StripPalette.HighContrast();
+        }
+
+        var light = Saved() switch
+        {
+            ThemeChoice.Light => true,
+            ThemeChoice.Dark => false,
+            _ => TaskbarIsLight()
+        };
+        return light ? StripPalette.Light : StripPalette.Dark;
     }
 
-    public static bool TryParse(string? name, out bool? light)
+    // Stored with the other strip choices, so it survives a restart and a
+    // running copy picks it up on its next sample.
+    public static bool Save(ThemeChoice choice)
     {
-        switch (name?.Trim().ToLowerInvariant())
+        try
         {
-            case "light":
-                light = true;
-                return true;
-            case "dark":
-                light = false;
-                return true;
-            case "system":
-            case "auto":
-                light = null;
-                return true;
-            default:
-                light = null;
-                return false;
+            using var key = Registry.CurrentUser.CreateSubKey(SettingsKey, writable: true);
+            if (choice == ThemeChoice.System)
+            {
+                key.DeleteValue(ThemeValue, throwOnMissingValue: false);
+            }
+            else
+            {
+                key.SetValue(ThemeValue, ThemeChoices.Name(choice), RegistryValueKind.String);
+            }
+
+            return true;
+        }
+        catch (Exception e) when (e is SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return false;
+        }
+    }
+
+    private static ThemeChoice Saved()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(SettingsKey, writable: false);
+            return ThemeChoices.TryParse(key?.GetValue(ThemeValue) as string, out var choice) ? choice : ThemeChoice.System;
+        }
+        catch (Exception e) when (e is SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return ThemeChoice.System;
         }
     }
 

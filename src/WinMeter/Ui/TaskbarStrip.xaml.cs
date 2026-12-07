@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
@@ -52,6 +53,7 @@ public partial class TaskbarStrip : Window
     private bool _appBarRegistered;
     private bool _fullscreen;
     private StripPalette? _palette;
+    private readonly Dictionary<TextBlock, string> _levels = new();
 
     private Snapshot? _shown;
 
@@ -74,6 +76,7 @@ public partial class TaskbarStrip : Window
 
     public void Apply(Snapshot snapshot)
     {
+        ApplyTheme();
         _shown = snapshot;
         CpuValue.Text = Format.Percent(snapshot.CpuPercent);
         RamValue.Text = Format.Percent(snapshot.RamPercent);
@@ -112,28 +115,38 @@ public partial class TaskbarStrip : Window
         Place();
     }
 
-    private static void Paint(TextBlock value, double percent)
+    private void Paint(TextBlock value, double percent)
     {
         PaintLevel(value, LoadLevel.For(percent));
     }
 
-    private static void PaintBattery(TextBlock value, double percent, bool charging)
+    private void PaintBattery(TextBlock value, double percent, bool charging)
     {
         PaintLevel(value, LoadLevel.ForBattery(percent, charging));
     }
 
-    // A resource reference, not a brush, so a palette switch repaints the value.
-    private static void PaintLevel(TextBlock value, string level)
+    // A resource reference, not a brush, so a palette switch repaints the
+    // value. It is set again only when the level changes.
+    private void PaintLevel(TextBlock value, string level)
     {
-        value.SetResourceReference(TextBlock.ForegroundProperty, level switch
+        var key = level switch
         {
             LoadLevel.Critical => CriticalKey,
             LoadLevel.High => HighKey,
             _ => TextKey
-        });
+        };
+        if (_levels.TryGetValue(value, out var shown) && shown == key)
+        {
+            return;
+        }
+
+        _levels[value] = key;
+        value.SetResourceReference(TextBlock.ForegroundProperty, key);
     }
 
-    // Follows the taskbar's light or dark theme, unless --theme forced one.
+    // Follows the taskbar's light or dark theme, a theme saved with --theme,
+    // or the high-contrast colors. Runs on every sample as well as on the
+    // theme broadcast, and does nothing while the palette stays the same.
     private void ApplyTheme()
     {
         var palette = StripTheme.Current();
@@ -145,7 +158,6 @@ public partial class TaskbarStrip : Window
         _palette = palette;
         Resources["StripBackground"] = palette.Background;
         Resources["StripHover"] = palette.Hover;
-        Resources["StripSelected"] = palette.Selected;
         Resources[TextKey] = palette.Text;
         Resources[HighKey] = palette.High;
         Resources[CriticalKey] = palette.Critical;
@@ -299,7 +311,7 @@ public partial class TaskbarStrip : Window
             RegisterAppBar(window);
             Settle();
         }
-        else if (message == SettingChangeMessage && IsColorSetChange(lParam))
+        else if (message == SettingChangeMessage && IsColorSetChange(wParam, lParam))
         {
             // Windows switched between light and dark. The broadcast is sent,
             // so return to the sender first and repaint afterwards.
@@ -309,9 +321,13 @@ public partial class TaskbarStrip : Window
         return IntPtr.Zero;
     }
 
-    private static bool IsColorSetChange(IntPtr lParam)
+    // lParam is a string only when wParam is 0; for SPI_* notifications it is
+    // something else and must not be read.
+    private static bool IsColorSetChange(IntPtr wParam, IntPtr lParam)
     {
-        return lParam != IntPtr.Zero && string.Equals(Marshal.PtrToStringUni(lParam), "ImmersiveColorSet", StringComparison.Ordinal);
+        return wParam == IntPtr.Zero
+            && lParam != IntPtr.Zero
+            && string.Equals(Marshal.PtrToStringUni(lParam), "ImmersiveColorSet", StringComparison.Ordinal);
     }
 
     private void OnForegroundChanged(IntPtr hook, uint eventType, IntPtr window, int objectId, int childId, uint thread, uint time)

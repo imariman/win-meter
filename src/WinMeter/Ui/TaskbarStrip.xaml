@@ -29,6 +29,16 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+        <!-- Marks the reading whose detail screen is open, the way the taskbar marks a running app. -->
+        <Style x:Key="Selection" TargetType="Border">
+            <Setter Property="Width" Value="16"/>
+            <Setter Property="Height" Value="3"/>
+            <Setter Property="CornerRadius" Value="1.5"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Bottom"/>
+            <Setter Property="Margin" Value="0,0,0,-4"/>
+            <Setter Property="Opacity" Value="0"/>
+        </Style>
     </Window.Resources>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0">
         <Border x:Name="MenuHit" Style="{StaticResource Segment}" ToolTip="Home" MouseLeftButtonUp="Logo_Click">
@@ -41,7 +51,7 @@
         </Border>
         <Border x:Name="CpuHit" Tag="Cpu" Style="{StaticResource Segment}" MouseLeftButtonUp="Segment_Click">
             <Grid>
-                <Border x:Name="CpuHighlight" Background="{DynamicResource StripSelected}" CornerRadius="6" Margin="-4,-4" Opacity="0"/>
+                <Border x:Name="CpuHighlight" Style="{StaticResource Selection}" Background="{DynamicResource StripCpu}"/>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="CPU" Foreground="{DynamicResource StripCpu}" FontSize="13" VerticalAlignment="Center"/>
                     <TextBlock x:Name="CpuValue" Text="…" Foreground="{DynamicResource StripText}" FontSize="13" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" MinWidth="32" Margin="4,0,0,0" VerticalAlignment="Center"/>
@@ -50,7 +60,7 @@
         </Border>
         <Border x:Name="RamHit" Tag="Memory" Style="{StaticResource Segment}" MouseLeftButtonUp="Segment_Click">
             <Grid>
-                <Border x:Name="RamHighlight" Background="{DynamicResource StripSelected}" CornerRadius="6" Margin="-4,-4" Opacity="0"/>
+                <Border x:Name="RamHighlight" Style="{StaticResource Selection}" Background="{DynamicResource StripMemory}"/>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="RAM" Foreground="{DynamicResource StripMemory}" FontSize="13" VerticalAlignment="Center"/>
                     <TextBlock x:Name="RamValue" Text="…" Foreground="{DynamicResource StripText}" FontSize="13" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" MinWidth="32" Margin="4,0,0,0" VerticalAlignment="Center"/>
@@ -59,7 +69,7 @@
         </Border>
         <Border x:Name="GpuHit" Tag="Gpu" Style="{StaticResource Segment}" MouseLeftButtonUp="Segment_Click">
             <Grid>
-                <Border x:Name="GpuHighlight" Background="{DynamicResource StripSelected}" CornerRadius="6" Margin="-4,-4" Opacity="0"/>
+                <Border x:Name="GpuHighlight" Style="{StaticResource Selection}" Background="{DynamicResource StripGpu}"/>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="GPU" Foreground="{DynamicResource StripGpu}" FontSize="13" VerticalAlignment="Center"/>
                     <TextBlock x:Name="GpuValue" Text="…" Foreground="{DynamicResource StripText}" FontSize="13" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" MinWidth="32" Margin="4,0,0,0" VerticalAlignment="Center"/>
@@ -68,7 +78,7 @@
         </Border>
         <Border x:Name="SsdHit" Tag="Disk" Style="{StaticResource Segment}" MouseLeftButtonUp="Segment_Click">
             <Grid>
-                <Border x:Name="SsdHighlight" Background="{DynamicResource StripSelected}" CornerRadius="6" Margin="-4,-4" Opacity="0"/>
+                <Border x:Name="SsdHighlight" Style="{StaticResource Selection}" Background="{DynamicResource StripDisk}"/>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="SSD" Foreground="{DynamicResource StripDisk}" FontSize="13" VerticalAlignment="Center"/>
                     <TextBlock x:Name="SsdValue" Text="…" Foreground="{DynamicResource StripText}" FontSize="13" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" MinWidth="32" Margin="4,0,0,0" VerticalAlignment="Center"/>
@@ -77,7 +87,7 @@
         </Border>
         <Border x:Name="NetHit" Tag="Network" Style="{StaticResource Segment}" MouseLeftButtonUp="Segment_Click">
             <Grid>
-                <Border x:Name="NetHighlight" Background="{DynamicResource StripSelected}" CornerRadius="6" Margin="-4,-4" Opacity="0"/>
+                <Border x:Name="NetHighlight" Style="{StaticResource Selection}" Background="{DynamicResource StripNetwork}"/>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="NET" Foreground="{DynamicResource StripNetwork}" FontSize="13" VerticalAlignment="Center"/>
                     <TextBlock x:Name="NetValue" Text="…" Foreground="{DynamicResource StripText}" FontSize="13" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" MinWidth="32" Margin="4,0,0,0" VerticalAlignment="Center"/>
@@ -86,7 +96,7 @@
         </Border>
         <Border x:Name="BatHit" Tag="Battery" Style="{StaticResource Segment}" ToolTip="Battery" MouseLeftButtonUp="Segment_Click">
             <Grid>
-                <Border x:Name="BatHighlight" Background="{DynamicResource StripSelected}" CornerRadius="6" Margin="-4,-4" Opacity="0"/>
+                <Border x:Name="BatHighlight" Style="{StaticResource Selection}" Background="{DynamicResource StripBattery}"/>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="BAT" Foreground="{DynamicResource StripBattery}" FontSize="13" VerticalAlignment="Center"/>
                     <TextBlock x:Name="BatValue" Text="…" Foreground="{DynamicResource StripText}" FontSize="13" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" MinWidth="32" Margin="4,0,0,0" VerticalAlignment="Center"/>
@@ -95,7 +105,7 @@
         </Border>
         <Border x:Name="TmpHit" Tag="Temperature" Style="{StaticResource Segment}" ToolTip="Temperature" MouseLeftButtonUp="Segment_Click">
             <Grid>
-                <Border x:Name="TmpHighlight" Background="{DynamicResource StripSelected}" CornerRadius="6" Margin="-4,-4" Opacity="0"/>
+                <Border x:Name="TmpHighlight" Style="{StaticResource Selection}" Background="{DynamicResource StripTemperature}"/>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="TMP" Foreground="{DynamicResource StripTemperature}" FontSize="13" VerticalAlignment="Center"/>
                     <TextBlock x:Name="TmpValue" Text="…" Foreground="{DynamicResource StripText}" FontSize="13" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" MinWidth="32" Margin="4,0,0,0" VerticalAlignment="Center"/>

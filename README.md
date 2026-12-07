@@ -38,7 +38,7 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 - **Every fixed drive.** The strip follows the system drive. The detail lists the others.
 - **Wi-Fi signal** when the active adapter is wireless.
 - **At-a-glance warnings.** Readings turn amber at 75% and red at 90%. Temperature uses the same marks at 75° and 90°. Battery turns amber under 30% and red at 15% while it is unplugged. The dashboard labels them *High* or *Critical* so color is never the only signal.
-- **Fits a light or dark taskbar.** The strip follows the Windows mode and switches as soon as you change it. Its text keeps at least 4.5:1 contrast in both.
+- **Fits a light or dark taskbar.** The strip follows the Windows mode and switches as soon as you change it. Its text keeps at least 4.5:1 contrast in both. A high-contrast theme uses that theme's own colors.
 - **This PC at a glance.** Model, processor, memory, graphics adapter, and Windows version on the home screen.
 - **Portable single file.** One self-contained `WinMeter.exe` with the .NET runtime bundled. Nothing to install.
 - **No elevation, no telemetry.** Runs as a normal user, makes no network calls, and keeps every reading on your machine.
@@ -104,13 +104,13 @@ WinMeter.exe --once
 
 Rates are in bytes per second. If there is no console to write to, the line goes to `%TEMP%\winmeter-once.txt` instead.
 
-Force the light or dark strip, for example when another tool changes how the taskbar looks:
+Keep the strip light or dark, for example when another tool changes how the taskbar looks:
 
 ```powershell
 WinMeter.exe --theme light
 ```
 
-Use `dark` for the dark strip, or `system` to follow Windows, which is the default. The option is read at startup, so quit a running WinMeter first.
+Use `dark` for the dark strip, or `system` to follow Windows again, which is the default. `--theme=light` works too. WinMeter remembers the choice, also after a restart or with **Start with Windows**. If WinMeter is already running, its strip switches within a second. An unknown value changes nothing and is reported on the console.
 
 ## How it works
 
@@ -132,7 +132,7 @@ WinMeter samples once per second on a background thread. It keeps the last hour 
 | Wi-Fi | `wlanapi.dll` signal of that adapter, when it is wireless |
 | This PC | Read-only registry values under `HKLM\HARDWARE` and `HKLM\SOFTWARE\Microsoft\Windows NT` |
 
-Taskbar choices are stored per user under `HKCU\Software\WinMeter`. The strip's colors follow `SystemUsesLightTheme` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`, the same setting the taskbar uses. **Start with Windows** uses the standard `HKCU\...\Run` key.
+Taskbar choices, including a theme set with `--theme`, are stored per user under `HKCU\Software\WinMeter`. Otherwise the strip's colors follow `SystemUsesLightTheme` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`, the same setting the taskbar uses. **Start with Windows** uses the standard `HKCU\...\Run` key.
 
 ## Build from source
 
