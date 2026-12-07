@@ -47,5 +47,29 @@ public class ProcessGroupsTests
     public void BusiestOfNothingIsEmpty()
     {
         Assert.Empty(ProcessGroups.Busiest(Array.Empty<ProcessLoad>(), byCpu: true));
+        Assert.Empty(ProcessGroups.Busiest(Array.Empty<GpuProcessLoad>()));
+    }
+
+    [Fact]
+    public void BusiestGpuProgramAddsUpItsProcessesAndNamesNoPid()
+    {
+        var ranked = new[]
+        {
+            new GpuProcessLoad(300, "game", 30, "3D"),
+            new GpuProcessLoad(4120, "chrome (4120)", 25, "3D"),
+            new GpuProcessLoad(7788, "chrome (7788)", 10, "VideoDecode")
+        };
+
+        var busiest = Assert.Single(ProcessGroups.Busiest(ranked));
+
+        Assert.Equal(new GpuProcessLoad(0, "chrome", 35, ""), busiest);
+    }
+
+    [Fact]
+    public void BusiestGpuProgramStaysWithin100Percent()
+    {
+        var ranked = new[] { new GpuProcessLoad(1, "app (1)", 80, "3D"), new GpuProcessLoad(2, "app (2)", 70, "3D") };
+
+        Assert.Equal(100, ProcessGroups.Busiest(ranked)[0].Percent);
     }
 }

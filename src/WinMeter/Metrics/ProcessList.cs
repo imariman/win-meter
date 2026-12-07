@@ -12,16 +12,29 @@ internal sealed class ProcessList : IDisposable
     private const int SystemProcessInformation = 5;
     private const uint StatusInfoLengthMismatch = 0xC0000004;
     private readonly Dictionary<int, long> _previous = new();
+    private readonly Dictionary<int, string> _names = new();
     private IntPtr _buffer;
     private int _length;
     private bool _hasPrevious;
 
+    // The name of every process the last Sample saw, by pid, for counters that only carry a pid.
+    public IReadOnlyDictionary<int, string> Names => _names;
+
     public (ProcessLoad[] Cpu, ProcessLoad[] Memory) Sample(double elapsedSeconds, int processors)
     {
         var rows = Read();
+        _names.Clear();
         if (rows == null)
         {
             return (Array.Empty<ProcessLoad>(), Array.Empty<ProcessLoad>());
+        }
+
+        foreach (var row in rows)
+        {
+            if (row.Pid != 0 && row.Name.Length > 0)
+            {
+                _names[row.Pid] = row.Name;
+            }
         }
 
         var cpu = new List<Ranked>();
