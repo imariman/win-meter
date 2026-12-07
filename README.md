@@ -186,7 +186,7 @@ After the release is published, update the winget manifests for the new version.
 - The strip's background is a solid color that matches the default Windows 11 taskbar. It does not copy the taskbar's transparency, or the accent color when **Show accent color on Start and taskbar** is on.
 - Network throughput follows one adapter: the one that carries the default route. Wi-Fi signal is added when that adapter is wireless.
 - The strip is placed for a horizontal taskbar at the bottom of each display.
-- On Windows 11, the taskbar on an extra display has no window for its clock. WinMeter asks UI Automation where the clock starts and asks again every 30 seconds, so a clock that grows wider can touch the strip for a moment.
+- On Windows 11, the taskbar on an extra display has no window for its clock. WinMeter asks UI Automation where the clock starts and shows the strip there only after an answer; it asks again every 30 seconds, so a clock that grows wider can touch the strip for a moment.
 - Strips on extra displays were tested with simulated taskbars on one display. If a strip lands in the wrong place, open an issue with your display layout and the scale of each display.
 - History is not saved. It starts over when WinMeter restarts or the PC restarts.
 - Only the CPU, RAM and GPU charts name a program. The other charts show the time and value only. The RAM chart names the largest program, which is not always the one whose memory grew.

@@ -11,8 +11,8 @@ namespace WinMeter.Ui;
 /// Finds where one taskbar's notification area or clock starts, so the strip
 /// can sit just left of it. The main taskbar keeps a window there. On Windows 11
 /// a taskbar on an extra display draws its clock without one, so this asks UI
-/// Automation instead, off the UI thread, and keeps the answer as a distance
-/// from the taskbar's right edge.
+/// Automation instead, off the UI thread. <see cref="TrayEdgeCache"/> decides
+/// when to ask and which answers to trust.
 /// </summary>
 internal sealed class TaskbarTray
 {
@@ -21,16 +21,10 @@ internal sealed class TaskbarTray
     private const string TrayItemId = "SystemTrayIcon";
     private const string TrayItemClass = "SystemTray.";
 
-    // The clock grows and shrinks with the time it shows, so ask again now and then.
-    private static readonly TimeSpan Fresh = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan Retry = TimeSpan.FromSeconds(5);
-
     private readonly IntPtr _taskbar;
     private readonly Dispatcher _dispatcher;
     private readonly Action _changed;
-    private int? _inset;
-    private DateTime _due = DateTime.MinValue;
-    private bool _asking;
+    private readonly TrayEdgeCache _cache = new();
 
     /// <param name="changed">Called on the UI thread when an answer moves the edge.</param>
     public TaskbarTray(IntPtr taskbar, Dispatcher dispatcher, Action changed)
@@ -41,9 +35,10 @@ internal sealed class TaskbarTray
     }
 
     /// <summary>
-    /// Left edge of the notification area or clock, in physical pixels. It is
-    /// the taskbar's right edge when the taskbar has neither, and null until UI
-    /// Automation has answered for the first time.
+    /// Left edge of the notification area or clock, in physical pixels; the
+    /// taskbar's right edge when UI Automation agrees twice that it has neither;
+    /// null, so the strip stays hidden rather than cover the clock, until UI
+    /// Automation has given a trustworthy answer.
     /// </summary>
     public int? Left(System.Drawing.Rectangle bar)
     {
@@ -53,42 +48,32 @@ internal sealed class TaskbarTray
             return window;
         }
 
-        if (!_asking && DateTime.UtcNow >= _due)
+        if (_cache.TryBegin(DateTime.UtcNow, out var id))
         {
-            Ask();
+            Ask(id);
         }
 
-        return _inset == null ? null : bar.Right - _inset.Value;
+        return _cache.Inset is int inset ? bar.Right - inset : null;
     }
 
     /// <summary>Asks again at the next placement: a display or the shell changed.</summary>
     public void Forget()
     {
-        _due = DateTime.MinValue;
+        _cache.Forget();
     }
 
-    private void Ask()
+    private void Ask(int id)
     {
-        _asking = true;
         var taskbar = _taskbar;
         Task.Run(() => Measure(taskbar)).ContinueWith(
-            measured => _dispatcher.BeginInvoke(new Action(() => Answer(measured.Result))),
+            measured => _dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_cache.Complete(id, measured.Result, DateTime.UtcNow))
+                {
+                    _changed();
+                }
+            })),
             TaskScheduler.Default);
-    }
-
-    private void Answer(int? inset)
-    {
-        _asking = false;
-
-        // Without an answer keep the last one, or use the end of the taskbar
-        // rather than leave the strip hidden, and ask again soon.
-        _due = DateTime.UtcNow + (inset == null ? Retry : Fresh);
-        var next = inset ?? _inset ?? 0;
-        if (next != _inset)
-        {
-            _inset = next;
-            _changed();
-        }
     }
 
     // Distance from the taskbar's right edge to its leftmost tray item, 0 when it
