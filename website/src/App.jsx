@@ -382,7 +382,7 @@ function App() {
         <div className="container footer-inner">
           <a className="brand" href="#top"><Logo size={28} /><span>WinMeter</span></a>
           <p>Free and open source. Built for Windows.</p>
-          <div className="footer-links"><a href={`${REPO_URL}/blob/master/LICENSE`} target="_blank" rel="noreferrer">MIT License</a><a href={REPO_URL} target="_blank" rel="noreferrer" aria-label="GitHub repository"><Github size={19} /></a></div>
+          <div className="footer-links"><a href="/win-meter/privacy.html">Privacy</a><a href={`${REPO_URL}/blob/master/LICENSE`} target="_blank" rel="noreferrer">MIT License</a><a href={REPO_URL} target="_blank" rel="noreferrer" aria-label="GitHub repository"><Github size={19} /></a></div>
         </div>
         <div className="container footer-bottom"><span>© {new Date().getFullYear()} WinMeter</span><span>Made for people who like to know.</span></div>
       </footer>

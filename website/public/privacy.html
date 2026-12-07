@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080b12" />
+    <title>WinMeter Privacy Policy</title>
+    <meta name="description" content="WinMeter privacy policy: the app makes no network connections and stores nothing outside your PC; the website sets no cookies and runs no analytics." />
+    <link rel="canonical" href="https://imariman.github.io/win-meter/privacy.html" />
+    <meta property="og:title" content="WinMeter Privacy Policy" />
+    <meta property="og:description" content="What the WinMeter app reads on your PC, what it stores, and what the website does." />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://imariman.github.io/win-meter/privacy.html" />
+    <meta property="og:image" content="https://imariman.github.io/win-meter/preview.png" />
+    <meta name="robots" content="index,follow" />
+    <link rel="icon" type="image/jpeg" href="/win-meter/winmeter-logo.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;450;500;550;600;650;700&display=swap" rel="stylesheet" />
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: #080b12;
+        color: #e6ecff;
+        font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.65;
+        font-size: 16px;
+      }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 48px 24px 96px; }
+      .top { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; }
+      .top img { width: 32px; height: 32px; border-radius: 8px; }
+      .top a { color: #e6ecff; text-decoration: none; font-weight: 600; }
+      .top a:hover { text-decoration: underline; }
+      h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+      .updated { color: #8f9bb8; margin: 0 0 40px; font-size: 0.95rem; }
+      h2 { font-size: 1.2rem; margin: 40px 0 12px; letter-spacing: -0.01em; }
+      p, li { color: #c6d0e6; }
+      strong { color: #e6ecff; }
+      ul { padding-left: 22px; }
+      li { margin: 6px 0; }
+      a { color: #60a5fa; }
+      code { background: #131a29; padding: 2px 6px; border-radius: 6px; font-size: 0.92em; }
+      footer { border-top: 1px solid #1b2436; margin-top: 64px; padding-top: 24px; color: #8f9bb8; font-size: 0.9rem; }
+      footer a { color: #9db4d6; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="top">
+        <img src="/win-meter/winmeter-logo.jpg" alt="" width="32" height="32" />
+        <a href="/win-meter/">WinMeter</a>
+      </div>
+
+      <h1>WinMeter Privacy Policy</h1>
+      <p class="updated">Last updated: 7 December 2026</p>
+
+      <p>WinMeter is a small system monitor for Windows 10 and 11. This page explains what the app does with information on your PC, and what happens when you visit the WinMeter website. It covers both the Microsoft Store version and the portable WinMeter.exe.</p>
+
+      <h2>The short version</h2>
+      <ul>
+        <li>The app has no accounts, no telemetry, no analytics, no ads and no crash reporting. It contains no network code, so it does not send anything anywhere.</li>
+        <li>Everything WinMeter reads stays on your PC.</li>
+        <li>The website is a static page hosted by GitHub. GitHub, and Google for the fonts, see your IP address while they serve it. We do not receive or store that data, and the site sets no cookies and runs no analytics.</li>
+        <li>We do not sell or share personal information, because we never receive any.</li>
+      </ul>
+      <p>The source code is public under the MIT licence, so anyone can check these claims.</p>
+
+      <h2>What the app reads on your device</h2>
+      <p>To draw its readings, WinMeter reads system information locally through standard Windows interfaces:</p>
+      <ul>
+        <li>performance counters: CPU, memory, disk and network throughput, GPU load and graphics memory</li>
+        <li>hardware and Windows details from the registry: manufacturer and model, processor name, Windows version and build</li>
+        <li>graphics adapter names</li>
+        <li>battery and temperature readings from Windows</li>
+        <li>Wi-Fi signal strength and the name (SSID) of the network you are connected to, when the active adapter is wireless</li>
+        <li>the names of running processes, so it can show which ones use CPU or memory</li>
+      </ul>
+      <p>All of this is displayed on your screen and kept in memory while the app runs. None of it is written to a log, sent to us or shared with anyone. Network readings are byte counts from Windows performance counters: WinMeter does not inspect, capture or record your traffic.</p>
+
+      <h2>What the app stores</h2>
+      <p>Your preferences — which meters appear in the taskbar strip and other display settings — are saved in your own Windows user profile, under <code>HKCU\Software\WinMeter</code>. Nothing else is stored. Deleting that registry key, or removing the app, removes these settings.</p>
+
+      <h2>What the app does not do</h2>
+      <ul>
+        <li>No user accounts and no sign-in.</li>
+        <li>No telemetry, analytics, advertising or crash reporting.</li>
+        <li>No network connections of any kind. A network monitor will show none.</li>
+        <li>No access to your documents, photos, microphone, camera or location.</li>
+        <li>No administrator rights and no elevation prompt.</li>
+        <li>No automatic update check in the portable build; the Microsoft Store build updates through the Store.</li>
+      </ul>
+
+      <h2>The website</h2>
+      <p>The WinMeter website is at <a href="https://imariman.github.io/win-meter/">https://imariman.github.io/win-meter/</a>. It is a static page, and serving it involves three third parties:</p>
+      <ul>
+        <li><strong>GitHub Pages</strong> hosts the site and processes your IP address and standard request data (browser, page requested, time) to deliver it and protect the service. See the <a href="https://docs.github.com/site-policy/privacy-policies/github-privacy-statement" rel="noopener">GitHub Privacy Statement</a>.</li>
+        <li><strong>Google Fonts</strong> supplies the typefaces. Your browser requests them from fonts.googleapis.com and fonts.gstatic.com, so Google receives your IP address and browser information. See the <a href="https://policies.google.com/privacy" rel="noopener">Google Privacy Policy</a>.</li>
+        <li><strong>GitHub API</strong> provides the latest release number, so the page can show the current version. That request also goes to GitHub.</li>
+      </ul>
+      <p>We do not receive, store or combine any of this data. The site uses no cookies, no analytics, no advertising and no tracking pixels.</p>
+
+      <h2>Cookies</h2>
+      <p>The WinMeter website sets no cookies. The app does not use cookies.</p>
+
+      <h2>Children</h2>
+      <p>WinMeter is a general-purpose system tool and is not directed at children. We do not collect information from anyone, including children under 13.</p>
+
+      <h2>Your rights</h2>
+      <p>We hold no personal information about you, so there is nothing for us to export, correct or delete. If you email us, we use your address and message only to answer you, and we do not add you to any list.</p>
+      <p>For data that GitHub or Google processes when you load the site, their own privacy statements apply and you can contact them directly.</p>
+
+      <h2>Microsoft Store</h2>
+      <p>If you install WinMeter from the Microsoft Store, Microsoft handles the download, licence and any payment under the <a href="https://privacy.microsoft.com/privacystatement" rel="noopener">Microsoft Privacy Statement</a>. Any reports Microsoft gives developers are aggregate and do not identify individual customers.</p>
+
+      <h2>Changes</h2>
+      <p>If a future version changes any of this — for example by adding an update check or analytics — this page will be updated before that version ships, and the date at the top will change.</p>
+
+      <h2>Contact</h2>
+      <p>Questions about this policy: <a href="mailto:hello@metehanariman.com">hello@metehanariman.com</a></p>
+
+      <footer>
+        <a href="/win-meter/">WinMeter</a> · <a href="https://github.com/imariman/win-meter">Source on GitHub</a> · MIT licence
+      </footer>
+    </div>
+  </body>
+</html>
