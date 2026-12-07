@@ -293,7 +293,7 @@ function App() {
               <article className="feature-card feature-card-wide" data-reveal>
                 <div className="feature-icon"><MousePointer2 size={22} /></div>
                 <h3>One click to the details</h3>
-                <p>Click any taskbar reading to open its detail screen. Look back over the last minute, 10 minutes, hour or day, and point to a spike to see which process caused it.</p>
+                <p>Click any taskbar reading to open its detail screen. Look back over the last minute, 10 minutes, hour or day, and point to any moment to see which program was busiest.</p>
                 <div className="range-demo" aria-hidden="true"><span className="active">1 min</span><span>10 min</span><span>1 hour</span><span>24 hours</span><div className="range-line"><i /></div></div>
               </article>
               <article className="feature-card" data-reveal>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace WinMeter.Ui;
 
@@ -47,6 +48,7 @@ public class SparklineControl : FrameworkElement
     private double _pointerX = double.NaN;
     private int _probe = -1;
     private double _probeX;
+    private bool _reprobeQueued;
 
     public SparklineControl()
     {
@@ -120,11 +122,20 @@ public class SparklineControl : FrameworkElement
     protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
-        if (!double.IsNaN(_pointerX) && (e.Property == ValuesProperty || e.Property == CapacityProperty || e.Property == OriginProperty))
+        if (_reprobeQueued || double.IsNaN(_pointerX) || (e.Property != ValuesProperty && e.Property != CapacityProperty && e.Property != OriginProperty))
         {
-            // New samples scroll the chart under a pointer that has not moved.
-            UpdateProbe(true);
+            return;
         }
+
+        // New samples scroll the chart under a pointer that has not moved. Values, Capacity
+        // and Origin arrive one binding at a time, so probe once after all of them, still
+        // ahead of the next render.
+        _reprobeQueued = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(() =>
+        {
+            _reprobeQueued = false;
+            UpdateProbe(true);
+        }));
     }
 
     private void Leave()
@@ -196,16 +207,45 @@ public class SparklineControl : FrameworkElement
             }
         }
 
-        var points = SparklinePlot.Points(values, Capacity, Origin, width);
-        var plotted = new Point[points.Count];
-        for (var i = 0; i < points.Count; i++)
+        // A NaN point is a gap with no samples. Each run of real points is drawn on its own,
+        // so the line does not join the two sides of a gap.
+        var runs = new List<List<Point>>();
+        List<Point>? run = null;
+        foreach (var point in SparklinePlot.Points(values, Capacity, Origin, width))
         {
-            var clamped = Math.Clamp(points[i].Value, 0, max);
-            plotted[i] = new Point(points[i].X, height - 1 - (clamped / max) * (height - 2));
+            if (double.IsNaN(point.Value))
+            {
+                run = null;
+                continue;
+            }
+
+            if (run == null)
+            {
+                run = new List<Point>();
+                runs.Add(run);
+            }
+
+            var clamped = Math.Clamp(point.Value, 0, max);
+            run.Add(new Point(point.X, height - 1 - (clamped / max) * (height - 2)));
         }
 
-        if (plotted.Length > 1)
+        var halo = Stroke.Clone();
+        halo.Opacity = 0.25;
+        var linePen = new Pen(Stroke, 1.5)
         {
+            StartLineCap = PenLineCap.Round,
+            EndLineCap = PenLineCap.Round,
+            LineJoin = PenLineJoin.Round
+        };
+        var fillBrush = FillBrush();
+        foreach (var plotted in runs)
+        {
+            if (plotted.Count == 1)
+            {
+                context.DrawEllipse(Stroke, null, plotted[0], 1.25, 1.25);
+                continue;
+            }
+
             var line = new StreamGeometry();
             var fill = new StreamGeometry();
             using (var lineContext = line.Open())
@@ -214,7 +254,7 @@ public class SparklineControl : FrameworkElement
                 lineContext.BeginFigure(plotted[0], false, false);
                 fillContext.BeginFigure(new Point(plotted[0].X, height - 1), true, true);
                 fillContext.LineTo(plotted[0], true, false);
-                for (var i = 1; i < plotted.Length; i++)
+                for (var i = 1; i < plotted.Count; i++)
                 {
                     lineContext.LineTo(plotted[i], true, true);
                     fillContext.LineTo(plotted[i], true, false);
@@ -225,22 +265,18 @@ public class SparklineControl : FrameworkElement
 
             line.Freeze();
             fill.Freeze();
-            context.DrawGeometry(FillBrush(), null, fill);
-            context.DrawGeometry(null, new Pen(Stroke, 1.5)
-            {
-                StartLineCap = PenLineCap.Round,
-                EndLineCap = PenLineCap.Round,
-                LineJoin = PenLineJoin.Round
-            }, line);
+            context.DrawGeometry(fillBrush, null, fill);
+            context.DrawGeometry(null, linePen, line);
         }
 
-        var marker = plotted[^1];
-        var halo = Stroke.Clone();
-        halo.Opacity = 0.25;
-        context.DrawEllipse(halo, null, marker, 5, 5);
-        context.DrawEllipse(Stroke, null, marker, 2.5, 2.5);
+        if (runs.Count > 0)
+        {
+            var marker = runs[^1][^1];
+            context.DrawEllipse(halo, null, marker, 5, 5);
+            context.DrawEllipse(Stroke, null, marker, 2.5, 2.5);
+        }
 
-        if (_probe >= 0 && _probe < values.Count)
+        if (_probe >= 0 && _probe < values.Count && !double.IsNaN(values[_probe]))
         {
             var x = Math.Round(Math.Clamp(_probeX, 0, width)) + 0.5;
             var y = height - 1 - (Math.Clamp(values[_probe], 0, max) / max) * (height - 2);
