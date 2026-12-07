@@ -33,12 +33,13 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 - **One click to the details.** Click a reading to open its detail screen, or the logo for the home screen.
 - **A shortcut from any app.** <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> opens and closes the home screen. Change it on the home screen.
 - **History you can zoom.** Switch charts between the last minute, 10 minutes, hour, and 24 hours. The 24-hour view shows one-minute averages.
-- **Look back at any moment.** Point to the chart on a detail screen to read the time and value there. The CPU chart also names the program using the most CPU at that moment, and the RAM chart the program holding the most memory.
-- **Per-core CPU and the busiest processes.** See the load on every logical processor, which core is the busiest, and which processes are using the CPU or the memory.
+- **Look back at any moment.** Point to the chart on a detail screen to read the time and value there. The CPU and GPU charts also name the program using the most of each at that moment, and the RAM chart the program holding the most memory.
+- **Per-core CPU and the busiest processes.** See the load on every logical processor, which core is the busiest, and which processes are using the CPU, the memory or the GPU.
 - **Graphics memory, per adapter.** Dedicated memory sits with the GPU load. Each adapter gets its own row.
 - **Every fixed drive.** The strip follows the system drive. The detail lists the others.
 - **Wi-Fi signal** when the active adapter is wireless.
 - **At-a-glance warnings.** Readings turn amber at 75% and red at 90%. Temperature uses the same marks at 75° and 90°. Battery turns amber under 30% and red at 15% while it is unplugged. The dashboard labels them *High* or *Critical* so color is never the only signal.
+- **Fits a light or dark taskbar.** The strip follows the Windows mode and switches as soon as you change it. Its text keeps at least 4.5:1 contrast in both. A high-contrast theme uses that theme's own colors.
 - **This PC at a glance.** Model, processor, memory, graphics adapter, and Windows version on the home screen.
 - **Portable single file.** One self-contained `WinMeter.exe` with the .NET runtime bundled. Nothing to install.
 - **No elevation, no telemetry.** Runs as a normal user, makes no network calls, and keeps every reading on your machine.
@@ -53,6 +54,16 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 > The executable is not code-signed yet, so Windows SmartScreen may warn you on first launch.
 > Choose **More info**, then **Run anyway**.
 
+### winget (pending)
+
+> [!IMPORTANT]
+> Pending: WinMeter is not in the winget repository yet, so the command below finds nothing until the package is accepted.
+> Use the download above for now. The manifests are in [`packaging/winget`](packaging/winget).
+
+```powershell
+winget install imariman.WinMeter
+```
+
 ## Usage
 
 Start `WinMeter.exe`. A strip appears on the taskbar, just left of the notification area. CPU and RAM are shown by default. Battery and temperature are shown too when Windows reports them.
@@ -61,7 +72,7 @@ Start `WinMeter.exe`. A strip appears on the taskbar, just left of the notificat
 | --- | --- | --- |
 | **CPU** | Processor load | Chart, frequency, logical processors, busiest core, per-core load, busiest processes |
 | **RAM** | Physical memory in use | Chart, used, available, total, committed, busiest processes |
-| **GPU** | GPU engine load | Chart, adapter, usage, dedicated and shared memory, one row per adapter |
+| **GPU** | GPU engine load | Chart, adapter, usage, dedicated and shared memory, one row per adapter, busiest processes |
 | **SSD** | Space used on the system drive | Read + write chart, volume, used, free, capacity, other fixed drives |
 | **NET** | Download rate of the active adapter | Download chart, adapter, download, upload, Wi-Fi signal |
 | **BAT** | Battery charge, on laptops | Chart, plugged in or charging, time remaining |
@@ -70,7 +81,7 @@ Start `WinMeter.exe`. A strip appears on the taskbar, just left of the notificat
 | Action | Result |
 | --- | --- |
 | Click a reading | Open its detail screen. Click it again to close. |
-| Point to the chart on a detail screen | Show the time and value there. CPU adds the busiest program, RAM the largest |
+| Point to the chart on a detail screen | Show the time and value there. CPU and GPU add the busiest program, RAM the largest |
 | Click the logo or right-click the strip | Open the home screen |
 | <kbd>Esc</kbd> or click elsewhere | Close the dashboard |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>, in any app | Open the home screen by the notification area. Press it again to close the dashboard. |
@@ -93,14 +104,22 @@ Print a single sample and exit. Handy for scripts and bug reports:
 
 ```powershell
 WinMeter.exe --once
-# cpu=12.4 ram=48.1 disk=61.9 read=0 write=40960 down=1024 up=512 iface=Wi-Fi volume=C: cores=16 gpu=3.0 gpuReady=True mhz=3600 bat=76 temp=54.0 zones=1 gpus=1 wifi=82 volumes=1 top=chrome
+# cpu=12.4 ram=48.1 disk=61.9 read=0 write=40960 down=1024 up=512 iface=Wi-Fi volume=C: cores=16 gpu=3.0 gpuReady=True mhz=3600 bat=76 temp=54.0 zones=1 gpus=1 wifi=82 volumes=1 top=chrome topGpu=dwm
 ```
 
 Rates are in bytes per second. If there is no console to write to, the line goes to `%TEMP%\winmeter-once.txt` instead.
 
+Keep the strip light or dark, for example when another tool changes how the taskbar looks:
+
+```powershell
+WinMeter.exe --theme light
+```
+
+Use `dark` for the dark strip, or `system` to follow Windows again, which is the default. `--theme=light` works too. WinMeter remembers the choice, also after a restart or with **Start with Windows**. If WinMeter is already running, its strip switches within a second. An unknown value changes nothing and is reported on the console.
+
 ## How it works
 
-WinMeter samples once per second on a background thread. It keeps the last hour of samples and one-minute averages for the last 24 hours, in memory only. Minutes with no samples, such as while the PC sleeps, stay blank on the chart. Each sample keeps the program that used the most CPU and the one that held the most memory, adding up the processes of a program. Each minute keeps the programs with the highest average.
+WinMeter samples once per second on a background thread. It keeps the last hour of samples and one-minute averages for the last 24 hours, in memory only. Minutes with no samples, such as while the PC sleeps, stay blank on the chart. Each sample keeps the program that used the most CPU and the one that held the most memory, adding up the processes of a program, and the program of the process that used the most GPU. Each minute keeps the programs with the highest average.
 
 | Metric | Source |
 | --- | --- |
@@ -108,6 +127,7 @@ WinMeter samples once per second on a background thread. It keeps the last hour 
 | Memory | `GlobalMemoryStatusEx` and commit charge |
 | Processes | `NtQuerySystemInformation` process list, top five by CPU and by memory |
 | GPU | Performance Data Helper (`pdh.dll`) GPU engine counters, per adapter |
+| GPU processes | The same GPU engine counters, which Windows keeps per process: top five by load, named from the process list |
 | GPU memory | GPU Adapter Memory counters, with adapter names and capacity from the display driver |
 | Temperature | ACPI thermal zones, plus NVIDIA GPU temperature through `nvml.dll` when that driver is installed |
 | Battery | `GetSystemPowerStatus` |
@@ -117,7 +137,7 @@ WinMeter samples once per second on a background thread. It keeps the last hour 
 | Wi-Fi | `wlanapi.dll` signal of that adapter, when it is wireless |
 | This PC | Read-only registry values under `HKLM\HARDWARE` and `HKLM\SOFTWARE\Microsoft\Windows NT` |
 
-Taskbar choices and the keyboard shortcut are stored per user under `HKCU\Software\WinMeter`. The shortcut is registered with `RegisterHotKey` on a message-only window. **Start with Windows** uses the standard `HKCU\...\Run` key.
+Taskbar choices, including a theme set with `--theme`, are stored per user under `HKCU\Software\WinMeter`. Otherwise the strip's colors follow `SystemUsesLightTheme` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`, the same setting the taskbar uses. The keyboard shortcut is stored under `HKCU\Software\WinMeter` as well, and registered with `RegisterHotKey` on a message-only window. **Start with Windows** uses the standard `HKCU\...\Run` key.
 
 ## Build from source
 
@@ -161,14 +181,18 @@ tests/WinMeter.Tests/    Unit tests for the history and chart layout
 
 Pushing a tag that starts with `v` (for example `v0.2.0`) runs the [release workflow](.github/workflows/release.yml), which builds `WinMeter.exe` on `windows-latest` and attaches it to a GitHub release.
 
+After the release is published, update the winget manifests for the new version. The steps are in [`packaging/winget/README.md`](packaging/winget/README.md#each-release).
+
 ## Limitations
 
 - Per-core CPU temperature is not read. Windows does not expose it without a kernel driver, and WinMeter does not install one. A chassis zone or an NVIDIA GPU temperature is shown when the machine reports it, and the reading stays hidden otherwise.
 - Disk throughput is the total across physical disks. Free space is listed per fixed drive, and the strip follows the system drive.
+- The strip's background is a solid color that matches the default Windows 11 taskbar. It does not copy the taskbar's transparency, or the accent color when **Show accent color on Start and taskbar** is on.
 - Network throughput follows one adapter: the one that carries the default route. Wi-Fi signal is added when that adapter is wireless.
 - The strip is placed for a horizontal taskbar at the bottom of the screen.
 - History is not saved. It starts over when WinMeter restarts or the PC restarts.
-- Only the CPU and RAM charts name a program. The other charts show the time and value only. The RAM chart names the largest program, which is not always the one whose memory grew.
+- Only the CPU, RAM and GPU charts name a program. The other charts show the time and value only. The RAM chart names the largest program, which is not always the one whose memory grew.
+- A process's GPU load is its busiest engine type, the way Task Manager counts it, and a program's GPU load is that of its busiest process. A process that starts using the GPU shows up after about 10 seconds: WinMeter refreshes its list of GPU counters every 10 seconds, and a new counter needs a second reading. A shorter burst, such as a brief video encode, may not be named.
 
 ## Contributing
 
