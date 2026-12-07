@@ -33,6 +33,7 @@ public partial class DashboardWindow : Window
         InitializeComponent();
         var version = typeof(DashboardWindow).Assembly.GetName().Version;
         VersionText.Text = version == null ? string.Empty : "v" + version.ToString(3);
+        FocusChart.Probed += (_, index) => (DataContext as DashboardViewModel)?.Probe(index);
     }
 
     public void ToggleFromTray()
@@ -246,6 +247,7 @@ public partial class DashboardWindow : Window
         PaintRange(RangeMinuteButton, model.RangeSeconds == 60);
         PaintRange(RangeTenButton, model.RangeSeconds == 600);
         PaintRange(RangeHourButton, model.RangeSeconds == 3600);
+        PaintRange(RangeDayButton, model.RangeSeconds == 86400);
         StartupBox.IsChecked = AutoStart.IsEnabled();
     }
 

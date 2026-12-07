@@ -1,3 +1,5 @@
+using System;
+
 namespace WinMeter.Metrics;
 
 public sealed record Snapshot(
@@ -36,4 +38,5 @@ public sealed record Snapshot(
     int WifiSignal,
     string WifiSsid,
     ProcessLoad[] TopCpu,
-    ProcessLoad[] TopMemory);
+    ProcessLoad[] TopMemory,
+    DateTime Time);

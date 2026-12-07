@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Globalization;
 using System.Windows.Media;
 using WinMeter.Metrics;
 
@@ -51,6 +52,8 @@ public sealed class CoreLoad
 
 public sealed class DashboardViewModel : INotifyPropertyChanged
 {
+    private const int DayRange = 24 * 3600;
+
     // Metric accents; keep in sync with DashboardWindow.xaml and TaskbarStrip.xaml.
     private static readonly Brush CpuBrush = Freeze("#60A5FA");
     private static readonly Brush RamBrush = Freeze("#4ADE80");
@@ -110,9 +113,14 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
     private IReadOnlyList<CoreLoad> _breakdown = Array.Empty<CoreLoad>();
     private string _breakdownTitle = "";
     private Brush _breakdownBrush = CpuBrush;
+    private string _chartNote = "";
     private Snapshot? _latest;
     private IReadOnlyList<Snapshot> _history = Array.Empty<Snapshot>();
     private long _firstSequence;
+    private IReadOnlyList<Snapshot> _minutes = Array.Empty<Snapshot>();
+    private long _firstMinute;
+    private Snapshot[] _focusSamples = Array.Empty<Snapshot>();
+    private int _probeIndex = -1;
     private long _seriesOrigin;
     private MeterKind? _focus;
 
@@ -180,19 +188,22 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
             {
                 600 => "Last 10 minutes",
                 3600 => "Last hour",
+                DayRange => "Last 24 hours",
                 _ => "Last minute"
             };
-            var collected = _history.Count;
+            var collected = ByMinute ? _minutes.Count : _history.Count;
             if (collected == 0)
             {
                 return label + " · collecting";
             }
 
-            return collected < _historySeconds ? label + " · " + Duration(collected) + " so far" : label;
+            return collected < SeriesCapacity ? label + " · " + Duration(collected * (ByMinute ? 60 : 1)) + " so far" : label;
         }
     }
     public int RangeSeconds => _historySeconds;
-    public int SeriesCapacity => _historySeconds;
+    // The day range is drawn from one-minute averages, the shorter ones from every second.
+    public int SeriesCapacity => ByMinute ? _historySeconds / 60 : _historySeconds;
+    private bool ByMinute => _historySeconds == DayRange;
     public long SeriesOrigin => _seriesOrigin;
     public bool StripCpu
     {
@@ -232,7 +243,8 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
     public string Heading => _heading;
     public string FocusValue => _focusValue;
     public string FocusLevel => _focusLevel;
-    public string ChartCaption => _chartCaption;
+    // Under the detail chart: the reading under the pointer, otherwise the chart caption or a hint.
+    public string ChartNote => _chartNote;
     public Brush FocusStroke => _focusStroke;
     public double FocusRangeMax => _focusRangeMax;
     public IReadOnlyList<double> FocusSeries => _focusSeries;
@@ -246,15 +258,17 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
     public bool ShowingAll => _focus == null;
     public bool ShowingOne => _focus != null;
     public bool ShowingCores => _focus == MeterKind.Cpu && _cores.Count > 0;
-    public bool ShowingCaption => _chartCaption.Length > 0;
 
-    public void Apply(Snapshot latest, IReadOnlyList<Snapshot> history, long firstSequence)
+    public void Apply(Snapshot latest, IReadOnlyList<Snapshot> history, long firstSequence, IReadOnlyList<Snapshot> minutes, long firstMinute)
     {
         _latest = latest;
         _history = history;
         _firstSequence = firstSequence;
+        _minutes = minutes;
+        _firstMinute = firstMinute;
         var window = Window();
-        Set(ref _seriesOrigin, firstSequence + history.Count - window.Length, nameof(SeriesOrigin));
+        var origin = ByMinute ? firstMinute + minutes.Count : firstSequence + history.Count;
+        Set(ref _seriesOrigin, origin - window.Length, nameof(SeriesOrigin));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(RangeLabel)));
         var cpu = new double[window.Length];
         var ram = new double[window.Length];
@@ -342,7 +356,7 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
 
     public void SetRange(int seconds)
     {
-        if (seconds != 60 && seconds != 600 && seconds != 3600)
+        if (seconds != 60 && seconds != 600 && seconds != 3600 && seconds != DayRange)
         {
             return;
         }
@@ -353,8 +367,15 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SeriesCapacity)));
         if (_latest != null)
         {
-            Apply(_latest, _history, _firstSequence);
+            Apply(_latest, _history, _firstSequence, _minutes, _firstMinute);
         }
+    }
+
+    // index: position in FocusSeries of the sample under the pointer, or -1.
+    public void Probe(int index)
+    {
+        _probeIndex = index;
+        UpdateNote();
     }
 
     public void SetFocus(MeterKind? kind)
@@ -381,6 +402,7 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
         var breakdown = new List<CoreLoad>();
         var breakdownTitle = "";
         var breakdownBrush = CpuBrush;
+        _focusSamples = latest != null && _focus != null ? Window() : Array.Empty<Snapshot>();
 
         if (latest != null && _focus != null)
         {
@@ -585,7 +607,7 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
         Set(ref _heading, heading, nameof(Heading));
         Set(ref _focusValue, value, nameof(FocusValue));
         Set(ref _focusLevel, level, nameof(FocusLevel));
-        Set(ref _chartCaption, caption, nameof(ChartCaption));
+        _chartCaption = caption;
         Set(ref _focusStroke, stroke, nameof(FocusStroke));
         Set(ref _focusRangeMax, range, nameof(FocusRangeMax));
         Set(ref _focusSeries, series, nameof(FocusSeries));
@@ -596,7 +618,85 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
         Set(ref _breakdownBrush, breakdownBrush, nameof(BreakdownBrush));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowingCores)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowingBreakdown)));
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowingCaption)));
+        UpdateNote();
+    }
+
+    private void UpdateNote()
+    {
+        var samples = _focusSamples;
+        string note;
+        if (_focus != null && _probeIndex >= 0 && _probeIndex < samples.Length)
+        {
+            note = Describe(_focus.Value, samples[_probeIndex]);
+        }
+        else if (_chartCaption.Length > 0)
+        {
+            note = _chartCaption;
+        }
+        else
+        {
+            note = _focus is MeterKind.Cpu or MeterKind.Memory
+                ? "Point to the chart to see the busiest process"
+                : "Point to the chart to see a reading";
+        }
+
+        Set(ref _chartNote, note, nameof(ChartNote));
+    }
+
+    // "14:32:05 · 85% · busiest: chrome 62%". The day range shows one-minute averages.
+    private string Describe(MeterKind kind, Snapshot sample)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var time = sample.Time.ToString(ByMinute ? "t" : "T", culture);
+        var today = DateTime.Today;
+        if (sample.Time.Date == today.AddDays(-1))
+        {
+            time = "Yesterday " + time;
+        }
+        else if (sample.Time.Date != today)
+        {
+            time = sample.Time.ToString("d", culture) + " " + time;
+        }
+
+        var busiest = "";
+        string value;
+        switch (kind)
+        {
+            case MeterKind.Cpu:
+                value = Format.Percent(sample.CpuPercent);
+                if (sample.TopCpu.Length > 0)
+                {
+                    busiest = sample.TopCpu[0].Name + " " + Format.PercentPrecise(sample.TopCpu[0].CpuPercent);
+                }
+
+                break;
+            case MeterKind.Memory:
+                value = Format.Percent(sample.RamPercent);
+                if (sample.TopMemory.Length > 0)
+                {
+                    busiest = sample.TopMemory[0].Name + " " + Format.Bytes(sample.TopMemory[0].MemoryBytes);
+                }
+
+                break;
+            case MeterKind.Disk:
+                value = Format.Rate(sample.DiskReadBps + sample.DiskWriteBps);
+                break;
+            case MeterKind.Network:
+                value = Format.Rate(sample.NetDownBps);
+                break;
+            case MeterKind.Gpu:
+                value = sample.GpuReady ? Format.Percent(sample.GpuPercent) : "—";
+                break;
+            case MeterKind.Battery:
+                value = sample.BatteryPresent ? Format.Percent(sample.BatteryPercent) : "—";
+                break;
+            default:
+                value = sample.TempReady ? Format.Degrees(sample.TempCelsius) : "—";
+                break;
+        }
+
+        var text = time + " · " + (ByMinute ? "avg " : "") + value;
+        return busiest.Length > 0 ? text + " · busiest: " + busiest : text;
     }
 
     private string GpuSummary(Snapshot latest)
@@ -670,21 +770,23 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
 
     private Snapshot[] Window()
     {
-        var count = _history.Count;
-        var take = Math.Min(_historySeconds, count);
+        var source = ByMinute ? _minutes : _history;
+        var count = source.Count;
+        var take = Math.Min(SeriesCapacity, count);
         var slice = new Snapshot[take];
         var start = count - take;
         for (var i = 0; i < take; i++)
         {
-            slice[i] = _history[start + i];
+            slice[i] = source[start + i];
         }
 
         return slice;
     }
 
+    // Values of the detail chart; index i matches _focusSamples[i] for Probe.
     private double[] Series(Func<Snapshot, double> select)
     {
-        var history = Window();
+        var history = _focusSamples;
         var series = new double[history.Length];
         for (var i = 0; i < history.Length; i++)
         {
@@ -696,9 +798,20 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
 
     private static string Duration(int seconds)
     {
-        return seconds < 60
-            ? seconds.ToString(System.Globalization.CultureInfo.CurrentCulture) + " s"
-            : (seconds / 60).ToString(System.Globalization.CultureInfo.CurrentCulture) + " min";
+        var culture = CultureInfo.CurrentCulture;
+        if (seconds < 60)
+        {
+            return seconds.ToString(culture) + " s";
+        }
+
+        if (seconds < 3600)
+        {
+            return (seconds / 60).ToString(culture) + " min";
+        }
+
+        var minutes = seconds % 3600 / 60;
+        var hours = (seconds / 3600).ToString(culture) + " h";
+        return minutes == 0 ? hours : hours + " " + minutes.ToString(culture) + " min";
     }
 
     private static int Busiest(double[] cores)
