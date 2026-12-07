@@ -51,6 +51,16 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 > The executable is not code-signed yet, so Windows SmartScreen may warn you on first launch.
 > Choose **More info**, then **Run anyway**.
 
+### winget (pending)
+
+```powershell
+winget install imariman.WinMeter
+```
+
+> [!IMPORTANT]
+> Pending: WinMeter is not in the winget repository yet, so this command finds nothing until the package is accepted.
+> The manifests are in [`packaging/winget`](packaging/winget).
+
 ## Usage
 
 Start `WinMeter.exe`. A strip appears on the taskbar, just left of the notification area. CPU and RAM are shown by default. Battery and temperature are shown too when Windows reports them.
@@ -152,6 +162,8 @@ src/WinMeter/
 ### Releasing
 
 Pushing a tag that starts with `v` (for example `v0.2.0`) runs the [release workflow](.github/workflows/release.yml), which builds `WinMeter.exe` on `windows-latest` and attaches it to a GitHub release.
+
+After the release is published, update the winget manifests for the new version. The steps are in [`packaging/winget/README.md`](packaging/winget/README.md#each-release).
 
 ## Limitations
 
