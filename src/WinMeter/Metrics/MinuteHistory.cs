@@ -4,8 +4,10 @@ using System.Collections.Generic;
 namespace WinMeter.Metrics;
 
 /// <summary>
-/// One-minute averages of the per-second samples for the last day. Each minute also
-/// names the process that used the most CPU and the most memory on average.
+/// One-minute averages of the per-second samples for the last 24 hours of clock time.
+/// Each minute also names the program that used the most CPU and the one that held the
+/// most memory on average. Minutes with no samples, such as while the PC sleeps, are kept
+/// as gaps: their chart values are NaN and HasDelta is false.
 /// Not thread-safe: the sampler calls it under its own lock.
 /// </summary>
 internal sealed class MinuteHistory
@@ -13,8 +15,8 @@ internal sealed class MinuteHistory
     public const int Limit = 24 * 60;
 
     private readonly List<Snapshot> _closed = new();
-    private readonly Dictionary<string, double> _cpuByProcess = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, double> _memoryByProcess = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, double> _cpuByProgram = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, double> _memoryByProgram = new(StringComparer.OrdinalIgnoreCase);
     private long _closedCount;
     private DateTime _minute;
     private Snapshot? _last;
@@ -25,16 +27,22 @@ internal sealed class MinuteHistory
     private double _diskWrite;
     private double _down;
     private double _up;
-    private double _gpu;
-    private double _battery;
-    private double _temp;
+    private Mean _gpu;
+    private Mean _battery;
+    private Mean _temp;
 
+    // sample.Time is UTC, so minutes stay in order across daylight saving changes.
     public void Add(Snapshot sample)
     {
-        var minute = new DateTime(sample.Time.Year, sample.Time.Month, sample.Time.Day, sample.Time.Hour, sample.Time.Minute, 0, sample.Time.Kind);
+        var minute = Minute(sample.Time);
         if (_count > 0 && minute != _minute)
         {
             Close();
+            var missing = (minute - _minute).Ticks / TimeSpan.TicksPerMinute - 1;
+            for (var back = Math.Min(missing, Limit); back >= 1; back--)
+            {
+                Append(Gap(minute.AddMinutes(-back)));
+            }
         }
 
         _minute = minute;
@@ -46,20 +54,36 @@ internal sealed class MinuteHistory
         _diskWrite += sample.DiskWriteBps;
         _down += sample.NetDownBps;
         _up += sample.NetUpBps;
-        _gpu += sample.GpuPercent;
-        _battery += sample.BatteryPercent;
-        _temp += sample.TempCelsius;
+
+        // Samples where a reading is unavailable carry a placeholder zero. Leave them out,
+        // or a sensor that drops out for a few seconds would pull the minute down.
+        if (sample.GpuReady)
+        {
+            _gpu.Add(sample.GpuPercent);
+        }
+
+        if (sample.BatteryPresent)
+        {
+            _battery.Add(sample.BatteryPercent);
+        }
+
+        if (sample.TempReady)
+        {
+            _temp.Add(sample.TempCelsius);
+        }
 
         // Only the top five of each second are known. A process outside them counts as zero
-        // for that second, which matters little for the one that leads the minute.
+        // for that second, which matters little for the program that leads the minute.
         foreach (var process in sample.TopCpu)
         {
-            _cpuByProcess[process.Name] = _cpuByProcess.GetValueOrDefault(process.Name) + process.CpuPercent;
+            var program = ProcessGroups.Program(process.Name);
+            _cpuByProgram[program] = _cpuByProgram.GetValueOrDefault(program) + process.CpuPercent;
         }
 
         foreach (var process in sample.TopMemory)
         {
-            _memoryByProcess[process.Name] = _memoryByProcess.GetValueOrDefault(process.Name) + process.MemoryBytes;
+            var program = ProcessGroups.Program(process.Name);
+            _memoryByProgram[program] = _memoryByProgram.GetValueOrDefault(program) + process.MemoryBytes;
         }
     }
 
@@ -79,28 +103,64 @@ internal sealed class MinuteHistory
         return result;
     }
 
+    private static DateTime Minute(DateTime time)
+    {
+        return new DateTime(time.Ticks - time.Ticks % TimeSpan.TicksPerMinute, time.Kind);
+    }
+
     private void Close()
     {
-        _closed.Add(Current());
+        Append(Current());
+        _count = 0;
+        _cpu = _ram = _diskRead = _diskWrite = _down = _up = 0;
+        _gpu = default;
+        _battery = default;
+        _temp = default;
+        _cpuByProgram.Clear();
+        _memoryByProgram.Clear();
+    }
+
+    // Gaps fill every missing minute, so keeping the newest Limit entries keeps the last
+    // 24 hours of clock time.
+    private void Append(Snapshot minute)
+    {
+        _closed.Add(minute);
         _closedCount++;
         if (_closed.Count > Limit)
         {
             _closed.RemoveAt(0);
         }
+    }
 
-        _count = 0;
-        _cpu = _ram = _diskRead = _diskWrite = _down = _up = _gpu = _battery = _temp = 0;
-        _cpuByProcess.Clear();
-        _memoryByProcess.Clear();
+    private Snapshot Gap(DateTime time)
+    {
+        return Trim(_last!) with
+        {
+            HasDelta = false,
+            CpuPercent = double.NaN,
+            RamPercent = double.NaN,
+            DiskReadBps = double.NaN,
+            DiskWriteBps = double.NaN,
+            NetDownBps = double.NaN,
+            NetUpBps = double.NaN,
+            GpuReady = false,
+            GpuPercent = double.NaN,
+            BatteryPresent = false,
+            BatteryPercent = double.NaN,
+            TempReady = false,
+            TempCelsius = double.NaN,
+            TopCpu = Array.Empty<ProcessLoad>(),
+            TopMemory = Array.Empty<ProcessLoad>(),
+            Time = time
+        };
     }
 
     private Snapshot Current()
     {
-        var last = _last!;
         double count = _count;
-        var cpu = Leader(_cpuByProcess, out var cpuTotal);
-        var memory = Leader(_memoryByProcess, out var memoryTotal);
-        return last with
+        var cpu = Leader(_cpuByProgram, out var cpuTotal);
+        var memory = Leader(_memoryByProgram, out var memoryTotal);
+        return Trim(_last!) with
         {
             CpuPercent = _cpu / count,
             RamPercent = _ram / count,
@@ -108,16 +168,27 @@ internal sealed class MinuteHistory
             DiskWriteBps = _diskWrite / count,
             NetDownBps = _down / count,
             NetUpBps = _up / count,
-            GpuPercent = _gpu / count,
-            BatteryPercent = _battery / count,
-            TempCelsius = _temp / count,
-            CorePercents = Array.Empty<double>(),
-            Zones = Array.Empty<ThermalZone>(),
-            Adapters = Array.Empty<GpuAdapter>(),
-            Volumes = Array.Empty<DiskVolume>(),
+            GpuReady = _gpu.Count > 0,
+            GpuPercent = _gpu.Value,
+            BatteryPresent = _battery.Count > 0,
+            BatteryPercent = _battery.Value,
+            TempReady = _temp.Count > 0,
+            TempCelsius = _temp.Value,
             TopCpu = cpu == null ? Array.Empty<ProcessLoad>() : new[] { new ProcessLoad(cpu, cpuTotal / count, 0) },
             TopMemory = memory == null ? Array.Empty<ProcessLoad>() : new[] { new ProcessLoad(memory, 0, (long)(memoryTotal / count)) },
             Time = _minute
+        };
+    }
+
+    // Minute entries keep no per-core, sensor, adapter or volume detail.
+    private static Snapshot Trim(Snapshot sample)
+    {
+        return sample with
+        {
+            CorePercents = Array.Empty<double>(),
+            Zones = Array.Empty<ThermalZone>(),
+            Adapters = Array.Empty<GpuAdapter>(),
+            Volumes = Array.Empty<DiskVolume>()
         };
     }
 
@@ -135,5 +206,21 @@ internal sealed class MinuteHistory
         }
 
         return leader;
+    }
+
+    // Average of the samples where a reading was available; NaN when there were none.
+    private struct Mean
+    {
+        private double _sum;
+
+        public int Count { get; private set; }
+
+        public double Value => Count > 0 ? _sum / Count : double.NaN;
+
+        public void Add(double value)
+        {
+            _sum += value;
+            Count++;
+        }
     }
 }

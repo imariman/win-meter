@@ -197,7 +197,19 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
                 return label + " · collecting";
             }
 
-            return collected < SeriesCapacity ? label + " · " + Duration(collected * (ByMinute ? 60 : 1)) + " so far" : label;
+            if (collected >= SeriesCapacity)
+            {
+                return label;
+            }
+
+            // The newest minute is still in progress, so count the day range in clock time.
+            var seconds = collected;
+            if (ByMinute && _latest != null)
+            {
+                seconds = (int)Math.Max(1, (_latest.Time - _minutes[0].Time).TotalSeconds);
+            }
+
+            return label + " · " + Duration(seconds) + " so far";
         }
     }
     public int RangeSeconds => _historySeconds;
@@ -635,30 +647,32 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
         }
         else
         {
-            note = _focus is MeterKind.Cpu or MeterKind.Memory
-                ? "Point to the chart to see the busiest process"
-                : "Point to the chart to see a reading";
+            note = _focus switch
+            {
+                MeterKind.Cpu => "Point to the chart to see the busiest program",
+                MeterKind.Memory => "Point to the chart to see the largest program",
+                _ => "Point to the chart to see a reading"
+            };
         }
 
         Set(ref _chartNote, note, nameof(ChartNote));
     }
 
     // "14:32:05 · 85% · busiest: chrome 62%". The day range shows one-minute averages.
+    // The program goes last, so the note is kept short enough to fit one line.
     private string Describe(MeterKind kind, Snapshot sample)
     {
         var culture = CultureInfo.CurrentCulture;
-        var time = sample.Time.ToString(ByMinute ? "t" : "T", culture);
-        var today = DateTime.Today;
-        if (sample.Time.Date == today.AddDays(-1))
+        var local = sample.Time.ToLocalTime();
+        var time = local.ToString(ByMinute ? "t" : "T", culture);
+        if (local.Date != DateTime.Today)
         {
-            time = "Yesterday " + time;
-        }
-        else if (sample.Time.Date != today)
-        {
-            time = sample.Time.ToString("d", culture) + " " + time;
+            // The day range reaches back at most a day, so the weekday is enough.
+            time = local.ToString("ddd", culture) + " " + time;
         }
 
-        var busiest = "";
+        var program = "";
+        var role = "busiest";
         string value;
         switch (kind)
         {
@@ -666,15 +680,17 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
                 value = Format.Percent(sample.CpuPercent);
                 if (sample.TopCpu.Length > 0)
                 {
-                    busiest = sample.TopCpu[0].Name + " " + Format.PercentPrecise(sample.TopCpu[0].CpuPercent);
+                    program = sample.TopCpu[0].Name + " " + Format.PercentPrecise(sample.TopCpu[0].CpuPercent);
                 }
 
                 break;
             case MeterKind.Memory:
+                // The program holding the most memory, which need not be the one that grew.
                 value = Format.Percent(sample.RamPercent);
+                role = "largest";
                 if (sample.TopMemory.Length > 0)
                 {
-                    busiest = sample.TopMemory[0].Name + " " + Format.Bytes(sample.TopMemory[0].MemoryBytes);
+                    program = sample.TopMemory[0].Name + " " + Format.Bytes(sample.TopMemory[0].MemoryBytes);
                 }
 
                 break;
@@ -696,7 +712,7 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
         }
 
         var text = time + " · " + (ByMinute ? "avg " : "") + value;
-        return busiest.Length > 0 ? text + " · busiest: " + busiest : text;
+        return program.Length > 0 ? text + " · " + role + ": " + program : text;
     }
 
     private string GpuSummary(Snapshot latest)

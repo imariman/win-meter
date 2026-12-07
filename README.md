@@ -32,7 +32,7 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 - **Labeled taskbar strip.** CPU, RAM, GPU, SSD, NET, and — when the machine has them — battery and temperature. Pick which ones to show.
 - **One click to the details.** Click a reading to open its detail screen, or the logo for the home screen.
 - **History you can zoom.** Switch charts between the last minute, 10 minutes, hour, and 24 hours. The 24-hour view shows one-minute averages.
-- **See what caused a spike.** Point to the chart on a detail screen to read the time and value there. For CPU and RAM it also names the busiest process at that moment.
+- **Look back at any moment.** Point to the chart on a detail screen to read the time and value there. The CPU chart also names the program using the most CPU at that moment, and the RAM chart the program holding the most memory.
 - **Per-core CPU and the busiest processes.** See the load on every logical processor, which core is the busiest, and which processes are using the CPU or the memory.
 - **Graphics memory, per adapter.** Dedicated memory sits with the GPU load. Each adapter gets its own row.
 - **Every fixed drive.** The strip follows the system drive. The detail lists the others.
@@ -69,7 +69,7 @@ Start `WinMeter.exe`. A strip appears on the taskbar, just left of the notificat
 | Action | Result |
 | --- | --- |
 | Click a reading | Open its detail screen. Click it again to close. |
-| Point to the chart on a detail screen | Show the time and value there, and for CPU and RAM the busiest process |
+| Point to the chart on a detail screen | Show the time and value there. CPU adds the busiest program, RAM the largest |
 | Click the logo or right-click the strip | Open the home screen |
 | <kbd>Esc</kbd> or click elsewhere | Close the dashboard |
 
@@ -95,7 +95,7 @@ Rates are in bytes per second. If there is no console to write to, the line goes
 
 ## How it works
 
-WinMeter samples once per second on a background thread. It keeps the last hour of samples and one-minute averages for the last 24 hours, in memory only. Each sample keeps the process that used the most CPU and the one that used the most memory. Each minute keeps the processes with the highest average.
+WinMeter samples once per second on a background thread. It keeps the last hour of samples and one-minute averages for the last 24 hours, in memory only. Minutes with no samples, such as while the PC sleeps, stay blank on the chart. Each sample keeps the program that used the most CPU and the one that held the most memory, adding up the processes of a program. Each minute keeps the programs with the highest average.
 
 | Metric | Source |
 | --- | --- |
@@ -149,6 +149,7 @@ src/WinMeter/
 ├── Ui/                  Taskbar strip, dashboard window, view model, sparkline
 ├── AutoStart.cs         "Start with Windows" (HKCU Run key)
 └── Format.cs            Byte, rate, and percent formatting
+tests/WinMeter.Tests/    Unit tests for the history and chart layout
 ```
 
 ### Releasing
@@ -162,7 +163,7 @@ Pushing a tag that starts with `v` (for example `v0.2.0`) runs the [release work
 - Network throughput follows one adapter: the one that carries the default route. Wi-Fi signal is added when that adapter is wireless.
 - The strip is placed for a horizontal taskbar at the bottom of the screen.
 - History is not saved. It starts over when WinMeter restarts or the PC restarts.
-- Only the CPU and RAM charts name a process. The other charts show the time and value only.
+- Only the CPU and RAM charts name a program. The other charts show the time and value only. The RAM chart names the largest program, which is not always the one whose memory grew.
 
 ## Contributing
 
@@ -170,7 +171,7 @@ Issues and pull requests are welcome.
 
 1. Fork the repository and create a branch from `master`.
 2. Keep changes focused, and match the style of the surrounding code.
-3. Run the app with `.\run.ps1` and check the strip and the dashboard on your machine.
+3. Run the unit tests with `dotnet test`, then run the app with `.\run.ps1` and check the strip and the dashboard on your machine.
 4. Open a pull request that explains what changed and why. Screenshots help for UI changes.
 
 When reporting a bug, include your Windows version, display scaling, taskbar position, and the output of `WinMeter.exe --once`.
