@@ -40,4 +40,5 @@ public sealed record Snapshot(
     string WifiSsid,
     ProcessLoad[] TopCpu,
     ProcessLoad[] TopMemory,
+    GpuProcessLoad[] TopGpu,
     DateTime Time);

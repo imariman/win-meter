@@ -626,6 +626,29 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
+                <Border Style="{StaticResource Card}" Visibility="{Binding ShowingAdapters, Converter={StaticResource Show}}">
+                    <StackPanel>
+                        <TextBlock Text="Adapters" Style="{StaticResource Title}" Margin="0,0,0,10"/>
+                        <ItemsControl ItemsSource="{Binding Adapters}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,10">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Label}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Text}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="12" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right"/>
+                                        </Grid>
+                                        <ProgressBar Value="{Binding Percent, Mode=OneWay}" Style="{StaticResource CoreMeter}" Margin="0,4,0,0"
+                                                     Foreground="{Binding Level, Converter={StaticResource LevelBrush}, ConverterParameter={StaticResource GpuBrush}}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
                 <Border Style="{StaticResource Card}" Margin="0" Visibility="{Binding ShowingBreakdown, Converter={StaticResource Show}}">
                     <StackPanel>
                         <TextBlock Text="{Binding BreakdownTitle}" Style="{StaticResource Title}" Margin="0,0,0,10"/>

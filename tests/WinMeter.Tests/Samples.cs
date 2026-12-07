@@ -46,7 +46,15 @@ internal static class Samples
             WifiSsid: "",
             TopCpu: byCpu,
             TopMemory: byMemory,
+            TopGpu: Array.Empty<GpuProcessLoad>(),
             Time: utc);
+    }
+
+    // The same sample with the given top GPU processes, busiest first.
+    public static Snapshot WithGpu(this Snapshot sample, params (string Name, double Percent)[] processes)
+    {
+        var ranked = processes.Select(p => new GpuProcessLoad(1, p.Name, p.Percent, "3D")).OrderByDescending(p => p.Percent).ToArray();
+        return sample with { TopGpu = ranked };
     }
 
     public static DateTime Utc(int hour, int minute, int second = 0)

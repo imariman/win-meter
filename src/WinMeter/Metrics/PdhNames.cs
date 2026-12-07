@@ -90,9 +90,17 @@ internal static class PdhNames
 
     public static double Value(IntPtr counter)
     {
+        return TryValue(counter, out var value) ? value : 0;
+    }
+
+    // False when the counter has no usable reading, such as before its second sample or after
+    // its instance went away.
+    public static bool TryValue(IntPtr counter, out double value)
+    {
+        value = 0;
         if (counter == IntPtr.Zero)
         {
-            return 0;
+            return false;
         }
 
         if (PdhGetFormattedCounterValue(counter, FormatDouble, out _, out var raw) != 0
@@ -100,10 +108,11 @@ internal static class PdhNames
             || double.IsInfinity(raw.DoubleValue)
             || raw.DoubleValue < 0)
         {
-            return 0;
+            return false;
         }
 
-        return raw.DoubleValue;
+        value = raw.DoubleValue;
+        return true;
     }
 
     private static string Lookup(string english)

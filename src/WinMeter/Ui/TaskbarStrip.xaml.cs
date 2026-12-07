@@ -1,10 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Controls;
 using System.Windows.Interop;
-using System.Windows.Media;
 using System.Windows.Threading;
 using WinMeter.Metrics;
 
@@ -27,6 +27,10 @@ public partial class TaskbarStrip : Window
     private const uint AppBarNew = 0x00000000;
     private const uint AppBarRemove = 0x00000001;
     private const long FullscreenAppNotification = 2;
+    private const int SettingChangeMessage = 0x001A;
+    private const string TextKey = "StripText";
+    private const string HighKey = "StripHigh";
+    private const string CriticalKey = "StripCritical";
     private static readonly IntPtr TopmostBand = new(-1);
 
     // Explorer broadcasts this after it (re)creates the taskbar; app bars
@@ -38,10 +42,6 @@ public partial class TaskbarStrip : Window
 
     private delegate void WinEventDelegate(IntPtr hook, uint eventType, IntPtr window, int objectId, int childId, uint thread, uint time);
 
-    private static readonly Brush NormalValue = Frozen(Color.FromRgb(0xF8, 0xFA, 0xFC));
-    private static readonly Brush HighValue = Frozen(Color.FromRgb(0xFB, 0xBF, 0x24));
-    private static readonly Brush CriticalValue = Frozen(Color.FromRgb(0xF8, 0x71, 0x71));
-
     private WndProcDelegate? _wndProc;
     private IntPtr _previousProc;
 
@@ -52,6 +52,8 @@ public partial class TaskbarStrip : Window
     private IntPtr _foregroundHook;
     private bool _appBarRegistered;
     private bool _fullscreen;
+    private StripPalette? _palette;
+    private readonly Dictionary<TextBlock, string> _levels = new();
 
     private Snapshot? _shown;
 
@@ -64,6 +66,7 @@ public partial class TaskbarStrip : Window
     public TaskbarStrip()
     {
         InitializeComponent();
+        ApplyTheme();
         _settle.Tick += (_, _) =>
         {
             _settle.Stop();
@@ -73,6 +76,7 @@ public partial class TaskbarStrip : Window
 
     public void Apply(Snapshot snapshot)
     {
+        ApplyTheme();
         _shown = snapshot;
         CpuValue.Text = Format.Percent(snapshot.CpuPercent);
         RamValue.Text = Format.Percent(snapshot.RamPercent);
@@ -111,31 +115,59 @@ public partial class TaskbarStrip : Window
         Place();
     }
 
-    private static void Paint(TextBlock value, double percent)
+    private void Paint(TextBlock value, double percent)
     {
-        value.Foreground = LoadLevel.For(percent) switch
-        {
-            LoadLevel.Critical => CriticalValue,
-            LoadLevel.High => HighValue,
-            _ => NormalValue
-        };
+        PaintLevel(value, LoadLevel.For(percent));
     }
 
-    private static void PaintBattery(TextBlock value, double percent, bool charging)
+    private void PaintBattery(TextBlock value, double percent, bool charging)
     {
-        value.Foreground = LoadLevel.ForBattery(percent, charging) switch
-        {
-            LoadLevel.Critical => CriticalValue,
-            LoadLevel.High => HighValue,
-            _ => NormalValue
-        };
+        PaintLevel(value, LoadLevel.ForBattery(percent, charging));
     }
 
-    private static Brush Frozen(Color color)
+    // A resource reference, not a brush, so a palette switch repaints the
+    // value. It is set again only when the level changes.
+    private void PaintLevel(TextBlock value, string level)
     {
-        var brush = new SolidColorBrush(color);
-        brush.Freeze();
-        return brush;
+        var key = level switch
+        {
+            LoadLevel.Critical => CriticalKey,
+            LoadLevel.High => HighKey,
+            _ => TextKey
+        };
+        if (_levels.TryGetValue(value, out var shown) && shown == key)
+        {
+            return;
+        }
+
+        _levels[value] = key;
+        value.SetResourceReference(TextBlock.ForegroundProperty, key);
+    }
+
+    // Follows the taskbar's light or dark theme, a theme saved with --theme,
+    // or the high-contrast colors. Runs on every sample as well as on the
+    // theme broadcast, and does nothing while the palette stays the same.
+    private void ApplyTheme()
+    {
+        var palette = StripTheme.Current();
+        if (ReferenceEquals(palette, _palette))
+        {
+            return;
+        }
+
+        _palette = palette;
+        Resources["StripBackground"] = palette.Background;
+        Resources["StripHover"] = palette.Hover;
+        Resources[TextKey] = palette.Text;
+        Resources[HighKey] = palette.High;
+        Resources[CriticalKey] = palette.Critical;
+        Resources["StripCpu"] = palette.Cpu;
+        Resources["StripMemory"] = palette.Memory;
+        Resources["StripGpu"] = palette.Gpu;
+        Resources["StripDisk"] = palette.Disk;
+        Resources["StripNetwork"] = palette.Network;
+        Resources["StripBattery"] = palette.Battery;
+        Resources["StripTemperature"] = palette.Temperature;
     }
 
     private static Visibility Shown(MeterKind kind)
@@ -279,8 +311,23 @@ public partial class TaskbarStrip : Window
             RegisterAppBar(window);
             Settle();
         }
+        else if (message == SettingChangeMessage && IsColorSetChange(wParam, lParam))
+        {
+            // Windows switched between light and dark. The broadcast is sent,
+            // so return to the sender first and repaint afterwards.
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(ApplyTheme));
+        }
 
         return IntPtr.Zero;
+    }
+
+    // lParam is a string only when wParam is 0; for SPI_* notifications it is
+    // something else and must not be read.
+    private static bool IsColorSetChange(IntPtr wParam, IntPtr lParam)
+    {
+        return wParam == IntPtr.Zero
+            && lParam != IntPtr.Zero
+            && string.Equals(Marshal.PtrToStringUni(lParam), "ImmersiveColorSet", StringComparison.Ordinal);
     }
 
     private void OnForegroundChanged(IntPtr hook, uint eventType, IntPtr window, int objectId, int childId, uint thread, uint time)
