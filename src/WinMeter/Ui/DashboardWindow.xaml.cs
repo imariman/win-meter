@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 
 namespace WinMeter.Ui;
 
@@ -81,8 +82,9 @@ public partial class DashboardWindow : Window
 
         if (IsVisible && model.Focus == kind)
         {
+            // The dashboard stays up while one of its dialogs is open, and so does the highlight.
             Dismiss();
-            return false;
+            return IsVisible;
         }
 
         model.SetFocus(kind);
@@ -102,7 +104,7 @@ public partial class DashboardWindow : Window
         base.OnRenderSizeChanged(sizeInfo);
         if (IsVisible && _allowDeactivate)
         {
-            PlaceNearCursor();
+            KeepAboveTaskbar();
         }
     }
 
@@ -252,15 +254,25 @@ public partial class DashboardWindow : Window
         }
 
         // Read now: the rows refresh every second, and the menu acts on the one right-clicked.
-        _menuTarget = ProcessTarget.Read(pid, row.Label);
-        EndTaskItem.Visibility = _menuTarget.CanEnd ? Visibility.Visible : Visibility.Collapsed;
-        OpenLocationItem.IsEnabled = _menuTarget.CanOpenLocation;
+        var target = ProcessTarget.Read(pid, row.Label, row.Created);
+        if (!target.HasActions)
+        {
+            // Such as System, or a protected process with no readable path: nothing to click.
+            e.Handled = true;
+            return;
+        }
+
+        _menuTarget = target;
+        EndTaskItem.Visibility = target.CanEnd ? Visibility.Visible : Visibility.Collapsed;
+        EndTaskItem.IsEnabled = target.MayEnd;
+        EndTaskItem.ToolTip = target.MayEnd ? null : "Windows does not let WinMeter end this process.";
+        OpenLocationItem.IsEnabled = target.CanOpenLocation;
     }
 
     private void EndTask_Click(object sender, RoutedEventArgs e)
     {
         var target = _menuTarget;
-        if (target == null || !target.CanEnd)
+        if (target == null || !target.CanEnd || !target.MayEnd)
         {
             return;
         }
@@ -306,6 +318,16 @@ public partial class DashboardWindow : Window
         finally
         {
             _dialogs--;
+
+            // Deactivation is ignored while a dialog is open. If another app took over meanwhile,
+            // hide now, once activation has settled.
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+            {
+                if (_dialogs == 0 && IsVisible && !IsActive)
+                {
+                    Dismiss();
+                }
+            }));
         }
     }
 
@@ -335,6 +357,17 @@ public partial class DashboardWindow : Window
         var brush = new SolidColorBrush(color);
         brush.Freeze();
         return brush;
+    }
+
+    // A size change keeps x, so the window does not move sideways under the pointer when a list
+    // grows or shrinks. The bottom edge stays above the taskbar, as PlaceNearCursor puts it.
+    private void KeepAboveTaskbar()
+    {
+        var scale = Scale();
+        var area = System.Windows.Forms.Screen.FromHandle(new WindowInteropHelper(this).Handle).WorkingArea;
+        var top = area.Top / scale.Y;
+        var bottom = area.Bottom / scale.Y;
+        Top = Math.Max(top + 8, bottom - ActualHeight - 8);
     }
 
     private void PlaceNearCursor()

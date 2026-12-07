@@ -49,8 +49,11 @@ public sealed class CoreLoad
 
     public string Level { get; }
 
-    // Set only on process rows, which get the End task / Open file location menu.
+    // Set only on rows for one live process, which get the End task / Open file location menu.
     public int? Pid { get; init; }
+
+    // When that process started, as a FILETIME, from the same sample as Pid.
+    public long Created { get; init; }
 }
 
 public sealed class DashboardViewModel : INotifyPropertyChanged
@@ -462,7 +465,7 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
                             text += " · " + Format.Bytes(process.MemoryBytes);
                         }
 
-                        breakdown.Add(new CoreLoad(process.Name, process.CpuPercent, text) { Pid = process.Pid });
+                        breakdown.Add(ProcessRow(process.Name, process.CpuPercent, text, process.Pid, process.Created));
                     }
 
                     break;
@@ -488,7 +491,7 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
                     {
                         foreach (var process in latest.TopMemory)
                         {
-                            breakdown.Add(new CoreLoad(process.Name, process.MemoryBytes * 100.0 / latest.RamTotalBytes, Format.Bytes(process.MemoryBytes)) { Pid = process.Pid });
+                            breakdown.Add(ProcessRow(process.Name, process.MemoryBytes * 100.0 / latest.RamTotalBytes, Format.Bytes(process.MemoryBytes), process.Pid, process.Created));
                         }
                     }
 
@@ -570,7 +573,7 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
                     breakdownTitle = "Processes";
                     foreach (var process in latest.TopGpu)
                     {
-                        breakdown.Add(new CoreLoad(process.Name, process.Percent, Format.PercentPrecise(process.Percent) + " · " + EngineLabel(process.Engine)));
+                        breakdown.Add(ProcessRow(process.Name, process.Percent, Format.PercentPrecise(process.Percent) + " · " + EngineLabel(process.Engine), process.Pid, process.Created));
                     }
 
                     break;
@@ -802,6 +805,12 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
         }
 
         return text;
+    }
+
+    // Pid 0 stands for a name, not one process, so that row gets no menu.
+    private static CoreLoad ProcessRow(string label, double percent, string text, int pid, long created)
+    {
+        return new CoreLoad(label, percent, text) { Pid = pid > 0 ? pid : null, Created = created };
     }
 
     private static string EngineLabel(string engine)

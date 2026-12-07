@@ -142,9 +142,13 @@
                             <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsHighlighted" Value="True">
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsHighlighted" Value="True"/>
+                                    <Condition Property="IsEnabled" Value="True"/>
+                                </MultiTrigger.Conditions>
                                 <Setter TargetName="Chrome" Property="Background" Value="{StaticResource HoverBrush}"/>
-                            </Trigger>
+                            </MultiTrigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}"/>
                             </Trigger>
@@ -655,7 +659,7 @@
                         <ItemsControl ItemsSource="{Binding Breakdown}" Focusable="False" ContextMenuOpening="Breakdown_ContextMenuOpening">
                             <ItemsControl.ContextMenu>
                                 <ContextMenu Style="{StaticResource ProcessMenu}">
-                                    <MenuItem x:Name="EndTaskItem" Header="_End task" Click="EndTask_Click"/>
+                                    <MenuItem x:Name="EndTaskItem" Header="_End task" Click="EndTask_Click" ToolTipService.ShowOnDisabled="True"/>
                                     <MenuItem x:Name="OpenLocationItem" Header="Open file _location" Click="OpenLocation_Click"/>
                                 </ContextMenu>
                             </ItemsControl.ContextMenu>

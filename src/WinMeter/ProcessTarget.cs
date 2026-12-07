@@ -8,57 +8,83 @@ using Microsoft.Win32.SafeHandles;
 namespace WinMeter;
 
 /// <summary>
-/// A process picked from a row on the CPU or RAM screen, for End task and Open file location.
-/// Its start time is read when the menu opens, so a pid that Windows has since given to
-/// another process is never ended. Needs no admin rights.
+/// A process picked from a row on the CPU, RAM or GPU screen, for End task and Open file location.
+/// The row carries the start time that was read in the same sample as its pid. End task checks it
+/// on the handle it ends the process with, so a pid that Windows has since given to another
+/// process is never ended. Needs no admin rights.
 /// </summary>
 internal sealed class ProcessTarget
 {
     private const int SystemPid = 4;
+    private const uint Terminate = 0x0001;
     private const uint QueryLimitedInformation = 0x1000;
     private const int AccessDenied = 5;
+    private const int StillActive = 259;
 
-    private readonly long? _created;
-
-    private ProcessTarget(int pid, string name, string? imagePath, long? created)
+    private ProcessTarget(int pid, string name, long created, string? imagePath, bool canEnd, bool mayEnd)
     {
         Pid = pid;
         Name = name;
+        Created = created;
         ImagePath = imagePath;
-        _created = created;
+        CanEnd = canEnd;
+        MayEnd = mayEnd;
     }
 
     public int Pid { get; }
 
     public string Name { get; }
 
+    // When the process started, as a FILETIME, from the sample the row came from.
+    public long Created { get; }
+
     public string? ImagePath { get; }
 
     public string Title => Name + " (pid " + Pid + ")";
 
-    // Never Idle, System, or WinMeter itself.
-    public bool CanEnd => Pid != 0 && Pid != SystemPid && Pid != Environment.ProcessId;
+    // Offered at all: never Idle, System, WinMeter itself, or a process Windows marks as critical.
+    public bool CanEnd { get; }
+
+    // Windows lets this user end it. Checked when the menu opens; End task is greyed out otherwise.
+    public bool MayEnd { get; }
 
     public bool CanOpenLocation => ImagePath != null;
 
-    // label is the row's name, which ends in " (pid)" when two rows share a name.
-    public static ProcessTarget Read(int pid, string label)
+    // False when the menu would have nothing to click.
+    public bool HasActions => (CanEnd && MayEnd) || CanOpenLocation;
+
+    // label is the row's name, which ends in " (pid)" when two rows share a name. created is the
+    // start time sampled with the pid; End task is not offered when it is 0 (unknown).
+    public static ProcessTarget Read(int pid, string label, long created)
     {
         var suffix = " (" + pid + ")";
         var name = label.EndsWith(suffix, StringComparison.Ordinal) ? label.Substring(0, label.Length - suffix.Length) : label;
         string? path = null;
-        long? created = null;
+        var critical = false;
+        var mayEnd = false;
         if (pid > 0)
         {
-            using var handle = OpenProcess(QueryLimitedInformation, false, pid);
-            if (!handle.IsInvalid)
+            using (var query = OpenProcess(QueryLimitedInformation, false, pid))
             {
-                path = ImagePathOf(handle);
-                created = CreatedAt(handle);
+                if (!query.IsInvalid)
+                {
+                    if (created != 0 && CreatedAt(query) != created)
+                    {
+                        // The row's process has exited and Windows gave its pid to another one.
+                        return new ProcessTarget(pid, name, created, null, false, false);
+                    }
+
+                    path = ImagePathOf(query);
+                    critical = IsCritical(query);
+                }
             }
+
+            using var terminate = OpenProcess(Terminate, false, pid);
+            mayEnd = !terminate.IsInvalid;
         }
 
-        return new ProcessTarget(pid, name, path, created);
+        var canEnd = pid > 0 && pid != SystemPid && pid != Environment.ProcessId && created != 0 && !critical;
+        return new ProcessTarget(pid, name, created, path, canEnd, mayEnd);
     }
 
     /// <summary>Ends the process. Returns null when it was ended, otherwise a message for the user.</summary>
@@ -70,35 +96,33 @@ internal sealed class ProcessTarget
         }
 
         var exited = Title + " has already exited.";
-        try
-        {
-            using var process = Process.GetProcessById(Pid);
-            if (!IsSame(process))
-            {
-                return exited;
-            }
 
-            process.Kill();
+        // One handle for the identity check and the kill, so both reach the same process.
+        using var handle = OpenProcess(Terminate | QueryLimitedInformation, false, Pid);
+        if (handle.IsInvalid)
+        {
+            return Marshal.GetLastWin32Error() == AccessDenied ? Denied() : exited;
+        }
+
+        if (CreatedAt(handle) != Created || !IsRunning(handle))
+        {
+            return exited;
+        }
+
+        if (TerminateProcess(handle, 1))
+        {
             return null;
         }
-        catch (ArgumentException)
+
+        var error = Marshal.GetLastWin32Error();
+        if (!IsRunning(handle))
         {
             return exited;
         }
-        catch (InvalidOperationException)
-        {
-            return exited;
-        }
-        catch (Win32Exception error) when (error.NativeErrorCode == AccessDenied)
-        {
-            return "Windows denied access, so WinMeter could not end " + Title + "."
-                + Environment.NewLine + Environment.NewLine
-                + "It runs as administrator or is protected by Windows. WinMeter runs without administrator rights.";
-        }
-        catch (Win32Exception error)
-        {
-            return "WinMeter could not end " + Title + "." + Environment.NewLine + Environment.NewLine + error.Message;
-        }
+
+        return error == AccessDenied
+            ? Denied()
+            : "WinMeter could not end " + Title + "." + Environment.NewLine + Environment.NewLine + new Win32Exception(error).Message;
     }
 
     public void OpenLocation()
@@ -112,18 +136,14 @@ internal sealed class ProcessTarget
         Process.Start(new ProcessStartInfo(explorer, "/select,\"" + ImagePath + "\"") { UseShellExecute = false })?.Dispose();
     }
 
-    private bool IsSame(Process process)
+    private string Denied()
     {
-        if (_created == null)
-        {
-            // The process could not be opened when the menu opened, so only its name can be checked.
-            return string.Equals(process.ProcessName, Name, StringComparison.OrdinalIgnoreCase);
-        }
-
-        using var handle = OpenProcess(QueryLimitedInformation, false, Pid);
-        return !handle.IsInvalid && CreatedAt(handle) == _created;
+        return "Windows did not let WinMeter end " + Title + "."
+            + Environment.NewLine + Environment.NewLine
+            + "It may run as administrator or be protected by Windows.";
     }
 
+    // No file system access: this runs on the UI thread, and the image may sit on a share that is gone.
     private static string? ImagePathOf(SafeProcessHandle handle)
     {
         var buffer = new char[32768];
@@ -134,12 +154,22 @@ internal sealed class ProcessTarget
         }
 
         var path = new string(buffer, 0, size);
-        return File.Exists(path) ? path : null;
+        return Path.IsPathFullyQualified(path) ? path : null;
     }
 
     private static long? CreatedAt(SafeProcessHandle handle)
     {
         return GetProcessTimes(handle, out var created, out _, out _, out _) ? created : null;
+    }
+
+    private static bool IsRunning(SafeProcessHandle handle)
+    {
+        return GetExitCodeProcess(handle, out var code) && code == StillActive;
+    }
+
+    private static bool IsCritical(SafeProcessHandle handle)
+    {
+        return IsProcessCritical(handle, out var critical) && critical;
     }
 
     [DllImport("kernel32.dll", SetLastError = true)]
@@ -152,4 +182,16 @@ internal sealed class ProcessTarget
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetProcessTimes(SafeProcessHandle process, out long creation, out long exit, out long kernel, out long user);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetExitCodeProcess(SafeProcessHandle process, out int exitCode);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsProcessCritical(SafeProcessHandle process, [MarshalAs(UnmanagedType.Bool)] out bool critical);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool TerminateProcess(SafeProcessHandle process, uint exitCode);
 }
