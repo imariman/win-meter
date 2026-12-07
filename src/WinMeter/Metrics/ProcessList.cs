@@ -194,7 +194,7 @@ internal sealed class ProcessList : IDisposable
         {
             var item = ranked[i];
             var name = duplicate.Contains(item.Name) ? item.Name + " (" + item.Pid + ")" : item.Name;
-            result[i] = new ProcessLoad(name, cpu ? item.Cpu : 0, item.Memory);
+            result[i] = new ProcessLoad(item.Pid, name, cpu ? item.Cpu : 0, item.Memory);
         }
 
         return result;

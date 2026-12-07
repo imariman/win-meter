@@ -13,14 +13,16 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
   </ItemGroup>
 
-  <!-- The app is a WPF executable. These files have no WPF or Win32 dependencies, so they are
-       compiled in here directly instead of referencing the app. -->
+  <!-- The app is a WPF executable. These files have no WPF dependencies, so they are compiled
+       in here directly instead of referencing the app. ProcessTarget calls kernel32, so the
+       tests run on Windows. -->
   <ItemGroup>
     <Compile Include="..\..\src\WinMeter\Metrics\Snapshot.cs" Link="Linked\Snapshot.cs" />
     <Compile Include="..\..\src\WinMeter\Metrics\Readings.cs" Link="Linked\Readings.cs" />
     <Compile Include="..\..\src\WinMeter\Metrics\ProcessGroups.cs" Link="Linked\ProcessGroups.cs" />
     <Compile Include="..\..\src\WinMeter\Metrics\MinuteHistory.cs" Link="Linked\MinuteHistory.cs" />
     <Compile Include="..\..\src\WinMeter\Ui\SparklinePlot.cs" Link="Linked\SparklinePlot.cs" />
+    <Compile Include="..\..\src\WinMeter\ProcessTarget.cs" Link="Linked\ProcessTarget.cs" />
   </ItemGroup>
 
   <ItemGroup>

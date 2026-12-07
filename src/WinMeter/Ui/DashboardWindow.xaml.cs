@@ -25,6 +25,8 @@ public partial class DashboardWindow : Window
     private bool _allowDeactivate;
     private DateTime _hiddenAt = DateTime.MinValue;
     private DateTime _suppressDismissUntil;
+    private int _dialogs;
+    private ProcessTarget? _menuTarget;
 
     public event EventHandler? Dismissed;
 
@@ -164,7 +166,8 @@ public partial class DashboardWindow : Window
 
     private void Dismiss()
     {
-        if (!IsVisible)
+        // A dialog owned by the dashboard takes activation from it. Stay up behind it.
+        if (!IsVisible || _dialogs > 0)
         {
             return;
         }
@@ -235,6 +238,75 @@ public partial class DashboardWindow : Window
     private void Exit_Click(object sender, RoutedEventArgs e)
     {
         System.Windows.Application.Current?.Shutdown();
+    }
+
+    private void Breakdown_ContextMenuOpening(object sender, System.Windows.Controls.ContextMenuEventArgs e)
+    {
+        var row = (e.OriginalSource as FrameworkElement)?.DataContext as CoreLoad
+            ?? (e.OriginalSource as FrameworkContentElement)?.DataContext as CoreLoad;
+        if (row?.Pid is not int pid)
+        {
+            // Volumes and adapters share this list; only process rows have a menu.
+            e.Handled = true;
+            return;
+        }
+
+        // Read now: the rows refresh every second, and the menu acts on the one right-clicked.
+        _menuTarget = ProcessTarget.Read(pid, row.Label);
+        EndTaskItem.Visibility = _menuTarget.CanEnd ? Visibility.Visible : Visibility.Collapsed;
+        OpenLocationItem.IsEnabled = _menuTarget.CanOpenLocation;
+    }
+
+    private void EndTask_Click(object sender, RoutedEventArgs e)
+    {
+        var target = _menuTarget;
+        if (target == null || !target.CanEnd)
+        {
+            return;
+        }
+
+        var question = "End " + target.Title + "?" + Environment.NewLine + Environment.NewLine + "Any unsaved work in it will be lost.";
+        if (Prompt(question, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        var problem = target.End();
+        if (problem != null)
+        {
+            Prompt(problem, MessageBoxButton.OK, MessageBoxImage.Warning, MessageBoxResult.OK);
+        }
+    }
+
+    private void OpenLocation_Click(object sender, RoutedEventArgs e)
+    {
+        var target = _menuTarget;
+        if (target == null || !target.CanOpenLocation)
+        {
+            return;
+        }
+
+        try
+        {
+            target.OpenLocation();
+        }
+        catch (System.ComponentModel.Win32Exception error)
+        {
+            Prompt("WinMeter could not open File Explorer." + Environment.NewLine + Environment.NewLine + error.Message, MessageBoxButton.OK, MessageBoxImage.Warning, MessageBoxResult.OK);
+        }
+    }
+
+    private MessageBoxResult Prompt(string text, MessageBoxButton buttons, MessageBoxImage icon, MessageBoxResult fallback)
+    {
+        _dialogs++;
+        try
+        {
+            return MessageBox.Show(this, text, "WinMeter", buttons, icon, fallback);
+        }
+        finally
+        {
+            _dialogs--;
+        }
     }
 
     private void RefreshChrome()

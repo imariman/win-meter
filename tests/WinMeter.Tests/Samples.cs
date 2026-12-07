@@ -7,8 +7,8 @@ internal static class Samples
     // A sample with the given CPU load and top processes. Memory ranking uses the same processes.
     public static Snapshot At(DateTime utc, double cpu, params (string Name, double Cpu, long Memory)[] processes)
     {
-        var byCpu = processes.Select(p => new ProcessLoad(p.Name, p.Cpu, p.Memory)).OrderByDescending(p => p.CpuPercent).ToArray();
-        var byMemory = processes.Select(p => new ProcessLoad(p.Name, 0, p.Memory)).OrderByDescending(p => p.MemoryBytes).ToArray();
+        var byCpu = processes.Select((p, i) => new ProcessLoad(100 + i, p.Name, p.Cpu, p.Memory)).OrderByDescending(p => p.CpuPercent).ToArray();
+        var byMemory = processes.Select((p, i) => new ProcessLoad(100 + i, p.Name, 0, p.Memory)).OrderByDescending(p => p.MemoryBytes).ToArray();
         return new Snapshot(
             CpuPercent: cpu,
             RamPercent: 50,

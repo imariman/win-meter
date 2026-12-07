@@ -174,8 +174,9 @@ internal sealed class MinuteHistory
             BatteryPercent = _battery.Value,
             TempReady = _temp.Count > 0,
             TempCelsius = _temp.Value,
-            TopCpu = cpu == null ? Array.Empty<ProcessLoad>() : new[] { new ProcessLoad(cpu, cpuTotal / count, 0) },
-            TopMemory = memory == null ? Array.Empty<ProcessLoad>() : new[] { new ProcessLoad(memory, 0, (long)(memoryTotal / count)) },
+            // The minute adds up processes by name, so its leader carries no single pid.
+            TopCpu = cpu == null ? Array.Empty<ProcessLoad>() : new[] { new ProcessLoad(0, cpu, cpuTotal / count, 0) },
+            TopMemory = memory == null ? Array.Empty<ProcessLoad>() : new[] { new ProcessLoad(0, memory, 0, (long)(memoryTotal / count)) },
             Time = _minute
         };
     }

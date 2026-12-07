@@ -1,6 +1,7 @@
 namespace WinMeter.Metrics;
 
-public readonly record struct ProcessLoad(string Name, double CpuPercent, long MemoryBytes);
+// Pid is 0 when the row stands for a name rather than one process, as in the minute history.
+public readonly record struct ProcessLoad(int Pid, string Name, double CpuPercent, long MemoryBytes);
 
 public readonly record struct DiskVolume(string Name, double UsedPercent, long FreeBytes, long TotalBytes);
 

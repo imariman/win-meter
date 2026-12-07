@@ -70,6 +70,7 @@ Start `WinMeter.exe`. A strip appears on the taskbar, just left of the notificat
 | --- | --- |
 | Click a reading | Open its detail screen. Click it again to close. |
 | Point to the chart on a detail screen | Show the time and value there. CPU adds the busiest program, RAM the largest |
+| Right-click a process on the CPU or RAM screen | **End task** after you confirm, or **Open file location** in File Explorer |
 | Click the logo or right-click the strip | Open the home screen |
 | <kbd>Esc</kbd> or click elsewhere | Close the dashboard |
 
@@ -148,7 +149,8 @@ src/WinMeter/
 ├── Tray/                Wires the sampler to the strip and the dashboard
 ├── Ui/                  Taskbar strip, dashboard window, view model, sparkline
 ├── AutoStart.cs         "Start with Windows" (HKCU Run key)
-└── Format.cs            Byte, rate, and percent formatting
+├── Format.cs            Byte, rate, and percent formatting
+└── ProcessTarget.cs     End task and Open file location for a process row
 tests/WinMeter.Tests/    Unit tests for the history and chart layout
 ```
 
@@ -164,6 +166,7 @@ Pushing a tag that starts with `v` (for example `v0.2.0`) runs the [release work
 - The strip is placed for a horizontal taskbar at the bottom of the screen.
 - History is not saved. It starts over when WinMeter restarts or the PC restarts.
 - Only the CPU and RAM charts name a program. The other charts show the time and value only. The RAM chart names the largest program, which is not always the one whose memory grew.
+- **End task** cannot end a process that runs as administrator or that Windows protects, because WinMeter runs without administrator rights. It says so instead. It is never offered for System or for WinMeter itself.
 
 ## Contributing
 

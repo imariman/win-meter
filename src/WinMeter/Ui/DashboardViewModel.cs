@@ -48,6 +48,9 @@ public sealed class CoreLoad
     public string Text { get; }
 
     public string Level { get; }
+
+    // Set only on process rows, which get the End task / Open file location menu.
+    public int? Pid { get; init; }
 }
 
 public sealed class DashboardViewModel : INotifyPropertyChanged
@@ -454,7 +457,7 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
                             text += " · " + Format.Bytes(process.MemoryBytes);
                         }
 
-                        breakdown.Add(new CoreLoad(process.Name, process.CpuPercent, text));
+                        breakdown.Add(new CoreLoad(process.Name, process.CpuPercent, text) { Pid = process.Pid });
                     }
 
                     break;
@@ -480,7 +483,7 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
                     {
                         foreach (var process in latest.TopMemory)
                         {
-                            breakdown.Add(new CoreLoad(process.Name, process.MemoryBytes * 100.0 / latest.RamTotalBytes, Format.Bytes(process.MemoryBytes)));
+                            breakdown.Add(new CoreLoad(process.Name, process.MemoryBytes * 100.0 / latest.RamTotalBytes, Format.Bytes(process.MemoryBytes)) { Pid = process.Pid });
                         }
                     }
 
