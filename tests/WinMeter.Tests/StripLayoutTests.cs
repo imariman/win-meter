@@ -36,7 +36,8 @@ public class StripLayoutTests
         // 1920 x 1080 at 125%: the taskbar is 60 px high and the tray starts at 1574.
         var corner = StripLayout.Position(new Rectangle(0, 1020, 1920, 60), 1574, Width, Height, 1.25);
 
-        Assert.Equal(new Point(1574 - 392 - 8, 1030), corner);
+        // 1574 - (313.6 + 6) * 1.25 = 1174.5, which WPF rounded up.
+        Assert.Equal(new Point(1175, 1030), corner);
     }
 
     [Fact]

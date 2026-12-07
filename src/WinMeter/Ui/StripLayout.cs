@@ -22,10 +22,8 @@ internal static class StripLayout
     /// </summary>
     public static Point Position(Rectangle bar, int trayLeft, double width, double height, double scale)
     {
-        var pixelWidth = (int)Math.Round(width * scale);
-        var pixelHeight = (int)Math.Round(height * scale);
-        var x = Math.Max(trayLeft - pixelWidth - (int)Math.Round(TrayGap * scale), bar.Left + (int)Math.Round(StartGap * scale));
-        var y = bar.Top + (bar.Height - pixelHeight) / 2;
+        var x = Math.Max(Round(trayLeft - (width + TrayGap) * scale), Round(bar.Left + StartGap * scale));
+        var y = Round(bar.Top + (bar.Height - height * scale) / 2);
         return new Point(x, y);
     }
 
@@ -53,6 +51,12 @@ internal static class StripLayout
         }
 
         return bar.Right - (int)Math.Floor(left);
+    }
+
+    // Halves round up, as WPF did when the strip was placed in DIPs.
+    private static int Round(double pixels)
+    {
+        return (int)Math.Floor(pixels + 0.5);
     }
 }
 
