@@ -5,7 +5,8 @@ namespace WinMeter.Ui;
 
 internal static class StripPreferences
 {
-    private const string KeyPath = @"Software\WinMeter";
+    // Every WinMeter setting lives under this key.
+    internal const string KeyPath = @"Software\WinMeter";
 
     public static event EventHandler? Changed;
 

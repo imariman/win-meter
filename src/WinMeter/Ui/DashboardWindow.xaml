@@ -569,7 +569,11 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <CheckBox x:Name="StartupBox" Content="Start with Windows" Style="{StaticResource Switch}" VerticalAlignment="Center" Click="Startup_Click"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                    <CheckBox x:Name="StartupBox" Content="Start with Windows" Style="{StaticResource Switch}" VerticalAlignment="Center" Click="Startup_Click"/>
+                    <CheckBox x:Name="HeatAlertBox" Content="Warn when hot" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="16,0,0,0" Click="HeatAlert_Click"
+                              Visibility="{Binding HasTemperature, Converter={StaticResource Show}}"/>
+                </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <TextBlock x:Name="VersionText" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <Button Content="Export history&#x2026;" Style="{StaticResource QuietButton}" Click="Export_Click" Margin="0,0,2,0"

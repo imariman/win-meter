@@ -40,6 +40,7 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 - **Every fixed drive.** The strip follows the system drive. The detail lists the others.
 - **Wi-Fi signal** when the active adapter is wireless.
 - **At-a-glance warnings.** Readings turn amber at 75% and red at 90%. Temperature uses the same marks at 75° and 90°. Battery turns amber under 30% and red at 15% while it is unplugged. The dashboard labels them *High* or *Critical* so color is never the only signal.
+- **Heat alert.** A Windows notification when the temperature stays at 90 °C or above for 2 minutes. It names the hottest sensor, and clicking it opens the temperature details. Turn it off with **Warn when hot**.
 - **Fits a light or dark taskbar.** The strip follows the Windows mode and switches as soon as you change it. Its text keeps at least 4.5:1 contrast in both. A high-contrast theme uses that theme's own colors.
 - **This PC at a glance.** Model, processor, memory, graphics adapter, and Windows version on the home screen.
 - **Portable single file.** One self-contained `WinMeter.exe` with the .NET runtime bundled. Nothing to install.
@@ -92,10 +93,21 @@ On the home screen you can:
 - choose which readings appear on the taskbar,
 - switch the chart range between **1 min**, **10 min**, **1 hour**, and **24 hours**,
 - turn **Start with Windows** on or off,
+- turn **Warn when hot** on or off (shown only when Windows reports a temperature),
 - **Export history…** to a CSV file (see [Export history](#export-history)),
 - **Exit** WinMeter.
 
 The strip hides itself while the taskbar is vertical or auto-hidden, and while a fullscreen window such as a video or a game covers its display. Strips on other displays stay.
+
+### Heat alert
+
+When the hottest sensor reads 90 °C or more for 2 minutes in a row, WinMeter shows one Windows notification that names the hottest sensor, for example *The temperature has been at 90 °C or above for 2 minutes. Hottest now: TZ01 at 93 °C.* Click it to open the temperature details.
+
+While the warning is pending, a warning icon sits in the notification area. On Windows 11 it goes in the overflow flyout (the **^** arrow) unless you pin it. Click it to open the temperature details, or right-click it and choose **Dismiss**. It also goes away by itself once the machine has cooled down.
+
+There is no second notification until the temperature has stayed below 80 °C (or had no reading) for a minute. Every reading must be 90 °C or more: a single dip below 90 °C, a missing reading, or a gap in sampling (sleep, for example) starts the 2-minute count over.
+
+**Warn when hot** is on by default. The switch sits on the home screen next to **Start with Windows** and only appears when Windows reports a temperature.
 
 ### Command line
 
@@ -160,7 +172,7 @@ WinMeter samples once per second on a background thread. It keeps the last hour 
 | Wi-Fi | `wlanapi.dll` signal of that adapter, when it is wireless |
 | This PC | Read-only registry values under `HKLM\HARDWARE` and `HKLM\SOFTWARE\Microsoft\Windows NT` |
 
-Taskbar choices, including a theme set with `--theme`, are stored per user under `HKCU\Software\WinMeter`. Otherwise the strip's colors follow `SystemUsesLightTheme` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`, the same setting the taskbar uses. **Start with Windows** uses the standard `HKCU\...\Run` key.
+Taskbar choices, **Warn when hot**, and a theme set with `--theme` are stored per user under `HKCU\Software\WinMeter`. Otherwise the strip's colors follow `SystemUsesLightTheme` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`, the same setting the taskbar uses. **Start with Windows** uses the standard `HKCU\...\Run` key.
 
 ## Build from source
 
