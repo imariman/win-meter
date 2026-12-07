@@ -108,6 +108,18 @@ public partial class DashboardWindow : Window
         }
     }
 
+    // Opened from a strip on a display with another scale, the window changes
+    // DPI after it was placed with the old one. Its size in DIPs stays the same,
+    // so OnRenderSizeChanged does not run: place it again at the new scale.
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    {
+        base.OnDpiChanged(oldDpi, newDpi);
+        if (IsVisible)
+        {
+            PlaceNearCursor();
+        }
+    }
+
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
