@@ -30,7 +30,6 @@ public class NetStatusTests
     }
 
     [Theory]
-    [InlineData(Disconnected)]
     [InlineData(Ipv4NoTraffic | Ipv6NoTraffic)]
     [InlineData(Ipv4Subnet)]
     [InlineData(Ipv4LocalNetwork)]
@@ -38,6 +37,13 @@ public class NetStatusTests
     public void ALinkWithoutInternetIsNoInternet(int connectivity)
     {
         Assert.Equal(NetStatus.NoInternet, NetStatusRules.From(hasAdapter: true, connectivity));
+    }
+
+    [Fact]
+    public void WindowsSayingDisconnectedIsNotConnectedEvenWithAnAdapter()
+    {
+        // The adapter lookup keeps an unplugged adapter for a few seconds; Windows knows first.
+        Assert.Equal(NetStatus.NotConnected, NetStatusRules.From(hasAdapter: true, Disconnected));
     }
 
     [Fact]
