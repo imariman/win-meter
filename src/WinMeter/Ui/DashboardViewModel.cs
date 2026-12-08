@@ -313,7 +313,17 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
         Set(ref _diskLevel, LoadLevel.For(latest.DiskUsedPercent), nameof(DiskLevel));
         Set(ref _diskDetail, diskDetail, nameof(DiskDetail));
         Set(ref _diskSeries, disk, nameof(DiskSeries));
-        var netDetail = latest.NetName + " · down " + Format.Rate(latest.NetDownBps) + " · up " + Format.Rate(latest.NetUpBps);
+        var netDetail = MeterText.Connection(latest);
+        if (latest.NetName.Length > 0)
+        {
+            netDetail += " · " + latest.NetName;
+        }
+
+        if (latest.NetStatus != NetStatus.NotConnected)
+        {
+            netDetail += " · down " + Format.Rate(latest.NetDownBps) + " · up " + Format.Rate(latest.NetUpBps);
+        }
+
         if (latest.WifiSignal >= 0)
         {
             netDetail += " · signal " + Format.Percent(latest.WifiSignal);
@@ -541,7 +551,12 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
                     caption = "Download";
                     range = 0;
                     series = Series(item => item.NetDownBps);
-                    rows.Add(new StatRow("Adapter", latest.NetName));
+                    rows.Add(new StatRow("Status", MeterText.Connection(latest)));
+                    if (latest.NetName.Length > 0)
+                    {
+                        rows.Add(new StatRow("Adapter", latest.NetName));
+                    }
+
                     rows.Add(new StatRow("Download", Format.Rate(latest.NetDownBps)));
                     rows.Add(new StatRow("Upload", Format.Rate(latest.NetUpBps)));
                     if (latest.WifiSignal >= 0)

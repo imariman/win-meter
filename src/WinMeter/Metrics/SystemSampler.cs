@@ -25,10 +25,14 @@ internal sealed class SystemSampler : IDisposable
     private readonly ThermalReader _thermal = new();
     private readonly WifiSignal _wifi = new();
     private readonly ProcessList _processes = new();
+    private readonly InternetAccess _internet = new();
     private readonly CancellationTokenSource _cancel = new();
     private Task? _loop;
     private NetworkInterface? _adapter;
     private DateTime _adapterCheckedAt;
+    private int? _connectivity;
+    private string _connectivityAdapter = "";
+    private DateTime _connectivityCheckedAt;
     private Snapshot? _latest;
     private long _published;
 
@@ -119,6 +123,7 @@ internal sealed class SystemSampler : IDisposable
         _thermal.Dispose();
         _wifi.Dispose();
         _processes.Dispose();
+        _internet.Dispose();
         _cancel.Dispose();
     }
 
@@ -217,6 +222,7 @@ internal sealed class SystemSampler : IDisposable
                     down,
                     up,
                     net.Value.Name,
+                    net.Value.Status,
                     HasDelta: true,
                     PercentCores(previousCores, coreTimes),
                     memory.CommitUsed,
@@ -497,18 +503,38 @@ internal sealed class SystemSampler : IDisposable
             var adapter = SelectAdapter();
             if (adapter == null)
             {
-                return new NetPoint("", "not connected", 0, 0);
+                // Windows is asked afresh once an adapter is back.
+                _connectivityAdapter = "";
+                return new NetPoint("", "", 0, 0, NetStatus.NotConnected);
             }
 
             var stats = adapter.GetIPv4Statistics();
             var name = string.IsNullOrWhiteSpace(adapter.Name) ? adapter.Description : adapter.Name;
-            return new NetPoint(adapter.Id, name, stats.BytesReceived, stats.BytesSent);
+            var status = NetStatusRules.From(hasAdapter: true, ReadConnectivity(adapter.Id));
+            return new NetPoint(adapter.Id, name, stats.BytesReceived, stats.BytesSent, status);
         }
         catch (Exception ex)
         {
+            // Unknown counts as connected: a failed read never claims the network is down.
             Debug.WriteLine(ex);
-            return new NetPoint("", "network", 0, 0);
+            return new NetPoint("", "network", 0, 0, NetStatus.Connected);
         }
+    }
+
+    // Asked every few seconds, like the adapter lookup, and again as soon as the adapter
+    // changes. Windows updates its answer no faster than that.
+    private int? ReadConnectivity(string adapterId)
+    {
+        var now = DateTime.UtcNow;
+        if (now - _connectivityCheckedAt >= TimeSpan.FromSeconds(5)
+            || !string.Equals(adapterId, _connectivityAdapter, StringComparison.Ordinal))
+        {
+            _connectivity = _internet.Read();
+            _connectivityAdapter = adapterId;
+            _connectivityCheckedAt = now;
+        }
+
+        return _connectivity;
     }
 
     private NetworkInterface? SelectAdapter()
@@ -721,5 +747,5 @@ internal sealed class SystemSampler : IDisposable
         public uint InterruptCount;
     }
 
-    private readonly record struct NetPoint(string Id, string Name, long Received, long Sent);
+    private readonly record struct NetPoint(string Id, string Name, long Received, long Sent, NetStatus Status);
 }

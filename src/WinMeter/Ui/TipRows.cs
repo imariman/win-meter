@@ -88,6 +88,13 @@ internal static class TipRows
 
                 break;
             case MeterKind.Network:
+                rows.Add(new TipRow("Status", MeterText.Connection(latest), MeterText.ConnectionLevel(latest)));
+                if (latest.NetStatus == NetStatus.NotConnected)
+                {
+                    // No adapter, so no rates to show.
+                    break;
+                }
+
                 rows.Add(new TipRow("Download", Format.Rate(latest.NetDownBps)));
                 rows.Add(new TipRow("Upload", Format.Rate(latest.NetUpBps)));
                 if (latest.WifiSignal >= 0)
