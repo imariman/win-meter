@@ -11,19 +11,42 @@ namespace WinMeter.Metrics;
 /// </summary>
 internal sealed class InternetAccess : IDisposable
 {
+    // How long to wait after Windows refused to create the manager, as when its
+    // service is disabled, so a missing service does not cost an exception every read.
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromMinutes(1);
+
     private INetworkListManager? _manager;
+    private DateTime _retryAt;
 
     /// <summary>The NLM_CONNECTIVITY flags, or null when Windows could not be asked.</summary>
     public int? Read()
     {
+        if (_manager == null)
+        {
+            if (DateTime.UtcNow < _retryAt)
+            {
+                return null;
+            }
+
+            try
+            {
+                _manager = (INetworkListManager)new NetworkListManager();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex);
+                _retryAt = DateTime.UtcNow + RetryDelay;
+                return null;
+            }
+        }
+
         try
         {
-            _manager ??= (INetworkListManager)new NetworkListManager();
             return _manager.GetConnectivity(out var flags) == 0 ? flags : null;
         }
         catch (Exception ex)
         {
-            // The service may be stopped or restarting. Start over on the next read.
+            // The service may be restarting. Start over on the next read.
             Debug.WriteLine(ex);
             Release();
             return null;
