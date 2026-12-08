@@ -23,7 +23,7 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 
 <br>
 
-<img src="docs/preview.png" alt="WinMeter: a labeled strip on the taskbar, the home screen, and the CPU detail screen with per-core load" width="900">
+<img src="docs/preview.png" alt="WinMeter: the labeled strip on the taskbar, the home screen with the network card reading Connected, and the CPU detail screen with per-core load" width="900">
 
 </div>
 
@@ -107,6 +107,8 @@ On the home screen you can:
 - **Export history…** to a CSV file (see [Export history](#export-history)),
 - **Exit** WinMeter.
 
+<p align="center"><img src="docs/themes.png" alt="The home screen in the dark theme and in the light theme: taskbar readings, keyboard shortcut, theme, This PC, and the switches for Start with Windows, the Start menu and desktop shortcuts, and Warn when hot" width="760"></p>
+
 If another app already uses the shortcut, WinMeter keeps running and the home screen says **Shortcut unavailable**. Choose **Change** and press a different one. WinMeter does not take shortcuts with the <kbd>Win</kbd> key, which Windows keeps for itself, or <kbd>Ctrl</kbd>+<kbd>Alt</kbd> combinations that type a character on one of your keyboard layouts, because <kbd>Ctrl</kbd>+<kbd>Alt</kbd> is <kbd>AltGr</kbd> there.
 
 The strip hides itself while the taskbar is vertical or auto-hidden, and while a fullscreen window such as a video or a game covers its display. Strips on other displays stay.
@@ -127,7 +129,7 @@ Print a single sample and exit. Handy for scripts and bug reports:
 
 ```powershell
 WinMeter.exe --once
-# cpu=12.4 ram=48.1 disk=61.9 read=0 write=40960 down=1024 up=512 iface=Wi-Fi volume=C: cores=16 gpu=3.0 gpuReady=True mhz=3600 bat=76 temp=54.0 zones=1 gpus=1 wifi=82 volumes=1 top=chrome topGpu=dwm
+# cpu=12.4 ram=48.1 disk=61.9 read=0 write=40960 down=1024 up=512 iface=Wi-Fi net=Connected volume=C: cores=16 gpu=3.0 gpuReady=True mhz=3600 bat=76 temp=54.0 zones=1 gpus=1 wifi=82 volumes=1 top=chrome topGpu=dwm
 ```
 
 Rates are in bytes per second. If there is no console to write to, the line goes to `%TEMP%\winmeter-once.txt` instead.

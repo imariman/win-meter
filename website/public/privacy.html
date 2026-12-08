@@ -54,7 +54,7 @@
       </div>
 
       <h1>WinMeter Privacy Policy</h1>
-      <p class="updated">Last updated: 7 December 2026</p>
+      <p class="updated">Last updated: 8 December 2026</p>
 
       <p>WinMeter is a small system monitor for Windows 10 and 11. This page explains what the app does with information on your PC, and what happens when you visit the WinMeter website. It covers both the Microsoft Store version and the portable WinMeter.exe.</p>
 
@@ -75,12 +75,14 @@
         <li>graphics adapter names</li>
         <li>battery and temperature readings from Windows</li>
         <li>Wi-Fi signal strength and the name (SSID) of the network you are connected to, when the active adapter is wireless</li>
+        <li>whether Windows reports internet access, from the Windows Network List Manager: the same status the taskbar’s network icon shows. Windows works this out itself; WinMeter only reads the answer</li>
         <li>the names of running processes, so it can show which ones use CPU or memory</li>
       </ul>
       <p>All of this is displayed on your screen and kept in memory while the app runs. None of it is written to a log, sent to us or shared with anyone. Network readings are byte counts from Windows performance counters: WinMeter does not inspect, capture or record your traffic.</p>
 
       <h2>What the app stores</h2>
-      <p>Your preferences — which meters appear in the taskbar strip and other display settings — are saved in your own Windows user profile, under <code>HKCU\Software\WinMeter</code>. Nothing else is stored. Deleting that registry key, or removing the app, removes these settings.</p>
+      <p>Your preferences — which meters appear in the taskbar strip and other display settings — are saved in your own Windows user profile, under <code>HKCU\Software\WinMeter</code>. Deleting that registry key, or removing the app, removes these settings.</p>
+      <p>The portable WinMeter.exe also adds a WinMeter shortcut to your Start menu the first time it runs, and to your desktop if you turn on <strong>Desktop shortcut</strong>. <strong>Start with Windows</strong> adds an entry under <code>HKCU\Software\Microsoft\Windows\CurrentVersion\Run</code>. Turning off <strong>Start menu shortcut</strong>, <strong>Desktop shortcut</strong> or <strong>Start with Windows</strong> on the home screen removes that entry. <strong>Export history…</strong> writes a CSV file only where you choose to save it. Nothing else is stored.</p>
 
       <h2>What the app does not do</h2>
       <ul>
