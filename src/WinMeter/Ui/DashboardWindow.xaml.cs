@@ -396,6 +396,19 @@ public partial class DashboardWindow : Window
         AutoStart.Set(StartupBox.IsChecked == true);
     }
 
+    // Each switch then shows the file as it is, so one Windows refused to write or delete flips back.
+    private void StartMenu_Click(object sender, RoutedEventArgs e)
+    {
+        AppLinks.SetStartMenu(StartMenuBox.IsChecked == true);
+        StartMenuBox.IsChecked = AppLinks.InStartMenu;
+    }
+
+    private void Desktop_Click(object sender, RoutedEventArgs e)
+    {
+        AppLinks.SetDesktop(DesktopBox.IsChecked == true);
+        DesktopBox.IsChecked = AppLinks.OnDesktop;
+    }
+
     private void HeatAlert_Click(object sender, RoutedEventArgs e)
     {
         AlertPreferences.SetWarnWhenHot(HeatAlertBox.IsChecked == true);
@@ -586,6 +599,8 @@ public partial class DashboardWindow : Window
         ThemeLightButton.IsChecked = theme == ThemeChoice.Light;
         ThemeDarkButton.IsChecked = theme == ThemeChoice.Dark;
         StartupBox.IsChecked = AutoStart.IsEnabled();
+        StartMenuBox.IsChecked = AppLinks.InStartMenu;
+        DesktopBox.IsChecked = AppLinks.OnDesktop;
         HeatAlertBox.IsChecked = AlertPreferences.WarnWhenHot;
     }
 

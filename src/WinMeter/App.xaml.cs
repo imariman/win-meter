@@ -40,6 +40,14 @@ public partial class App : Application
             _ownsMutex = true;
         }
 
+        // The published WinMeter.exe adds itself to the Start menu on its first start, and keeps its
+        // shortcuts and "Start with Windows" pointing at wherever the file is now.
+        if (AppLinks.TryGetPublishedExe(out var exe))
+        {
+            AppLinks.Refresh(exe);
+            AutoStart.Follow(exe);
+        }
+
         _sampler = new SystemSampler();
         _tray = new TrayController(_sampler);
         _tray.Start();
