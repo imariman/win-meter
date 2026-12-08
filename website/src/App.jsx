@@ -61,8 +61,8 @@ const metrics = [
   {
     id: 'network', label: 'NET', icon: Network, color: '#a78bfa', value: '3.4M', unit: '↓ 3.4 MB/s · ↑ 512 KB/s',
     title: 'Your connection, in real time.',
-    description: 'Follow download and upload rates on the adapter carrying your default route. Wireless connections include Wi-Fi signal strength.',
-    details: [['Adapter', 'Wi-Fi'], ['Signal', '82%'], ['Upload', '512 KB/s']],
+    description: 'Follow download and upload rates on the adapter carrying your default route. See whether you are connected, on a network without internet or offline, as the taskbar’s network icon reports it. Wireless connections include Wi-Fi signal strength.',
+    details: [['Status', 'Connected'], ['Adapter', 'Wi-Fi'], ['Signal', '82%']],
     points: '0,88 24,86 48,82 72,85 96,64 120,76 144,49 168,67 192,35 216,60 240,28 264,52 288,39 312,58 336,25 360,42 384,18 408,32',
   },
   {
@@ -82,12 +82,12 @@ const metrics = [
 ];
 
 const faqs = [
-  ['Does WinMeter need to be installed?', 'No. Download the self-contained WinMeter.exe and run it. The .NET runtime is bundled, so there is no installer and no separate .NET download.'],
+  ['Does WinMeter need to be installed?', 'No. Download the self-contained WinMeter.exe and run it. The .NET runtime is bundled, so there is no installer and no separate .NET download. The first time it runs, WinMeter adds itself to the Start menu, so you can find it by searching for WinMeter.'],
   ['Why does Windows SmartScreen show a warning?', 'The executable is not code-signed yet. On first launch, choose “More info”, then “Run anyway”. Always download WinMeter from this site or the official GitHub releases page.'],
   ['Does WinMeter collect or send my data?', 'No. WinMeter makes no network calls, has no telemetry and keeps every reading on your machine. It runs as a normal user without administrator rights.'],
   ['Which Windows versions are supported?', 'WinMeter supports 64-bit Windows 10 and Windows 11. The taskbar strip is designed for a horizontal taskbar at the bottom of the screen.'],
   ['Why can’t I see a temperature reading?', 'Temperature appears only when Windows reports an ACPI thermal zone or a supported NVIDIA driver exposes GPU temperature. WinMeter does not install a kernel driver to read per-core CPU temperatures.'],
-  ['Can I choose which metrics appear?', 'Yes. Open the home screen from the logo, by right-clicking the strip, or with Ctrl+Alt+Shift+M from any app. You can toggle individual readings, change chart history between 1 minute, 10 minutes, 1 hour and 24 hours, and control startup with Windows.'],
+  ['Can I choose which metrics appear?', 'Yes. Open the home screen from the logo, by right-clicking the strip, or with Ctrl+Alt+Shift+M from any app. You can toggle individual readings, change chart history between 1 minute, 10 minutes, 1 hour and 24 hours, and turn on startup with Windows or a desktop shortcut.'],
 ];
 
 function Logo({ size = 34 }) {
@@ -125,7 +125,7 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeMetric, setActiveMetric] = useState('cpu');
   const [openFaq, setOpenFaq] = useState(0);
-  const [version, setVersion] = useState('v0.4.0');
+  const [version, setVersion] = useState('v0.5.0');
   const tabRefs = useRef([]);
 
   useEffect(() => {
@@ -221,7 +221,7 @@ function App() {
               <span className="stage-version">{version}</span>
             </div>
             <div className="preview-wrap">
-              <img src={`${import.meta.env.BASE_URL}preview.png`} alt="WinMeter taskbar strip, home dashboard and CPU detail screen with per-core load" width="1928" height="1600" fetchPriority="high" />
+              <img src={`${import.meta.env.BASE_URL}preview.png`} alt="WinMeter taskbar strip, home screen with the network card reading Connected, and CPU detail screen with per-core load" width="1236" height="1114" fetchPriority="high" />
             </div>
           </div>
           <div className="container proof-strip" data-reveal>
@@ -305,7 +305,7 @@ function App() {
               <article className="feature-card" data-reveal>
                 <div className="feature-icon violet"><FileBox size={22} /></div>
                 <h3>One file. That's it.</h3>
-                <p>A self-contained executable with the .NET runtime bundled. Download, run and keep it wherever you like.</p>
+                <p>A self-contained executable with the .NET runtime bundled. Run it once and it adds itself to the Start menu, so Windows search finds it.</p>
                 <div className="file-demo"><span className="file-icon"><ArrowDownToLine size={20} /></span><div><strong>WinMeter.exe</strong><small>Portable application · x64</small></div><Check size={18} /></div>
               </article>
               <article className="feature-card feature-card-wide" data-reveal>
@@ -327,7 +327,7 @@ function App() {
             </div>
             <div className="steps-grid">
               <article className="step-card" data-reveal><span className="step-number">01</span><div className="step-icon"><Download size={24} /></div><h3>Download</h3><p>Get the latest self-contained executable for 64-bit Windows 10 or 11.</p></article>
-              <article className="step-card" data-reveal><span className="step-number">02</span><div className="step-icon"><Zap size={24} /></div><h3>Run</h3><p>Open WinMeter.exe. CPU and memory appear beside your system clock automatically.</p></article>
+              <article className="step-card" data-reveal><span className="step-number">02</span><div className="step-icon"><Zap size={24} /></div><h3>Run</h3><p>Open WinMeter.exe. CPU and memory appear beside your system clock, and WinMeter adds itself to the Start menu.</p></article>
               <article className="step-card" data-reveal><span className="step-number">03</span><div className="step-icon"><CircleGauge size={24} /></div><h3>Make it yours</h3><p>Choose your metrics and chart range. Enable “Start with Windows” if you want it always ready.</p></article>
             </div>
             <div className="command-card" data-reveal>

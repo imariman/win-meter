@@ -14,7 +14,7 @@
     <NoWarn>$(NoWarn);WFO0003</NoWarn>
     <AssemblyName>WinMeter</AssemblyName>
     <RootNamespace>WinMeter</RootNamespace>
-    <Version>0.4.0</Version>
+    <Version>0.5.0</Version>
     <Product>WinMeter</Product>
     <Description>Windows tray system monitor</Description>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
