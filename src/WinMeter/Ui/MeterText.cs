@@ -59,6 +59,13 @@ internal static class MeterText
         };
     }
 
+    // What a screen reader says for the home screen's network card: "Network: Connected, download 1.2 KB/s".
+    public static string NetSpoken(Snapshot latest)
+    {
+        var spoken = "Network: " + Connection(latest);
+        return latest.NetStatus == NetStatus.NotConnected ? spoken : spoken + ", download " + Format.Rate(latest.NetDownBps);
+    }
+
     // The strip's NET value: the download rate, or a word in its place when there is no
     // internet. Both words fit the width a rate takes, so the strip keeps its size.
     public static string StripNet(Snapshot latest)

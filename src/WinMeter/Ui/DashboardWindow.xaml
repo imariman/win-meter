@@ -594,7 +594,7 @@
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource Card}" AutomationProperties.Name="{Binding NetValue, StringFormat=Network download {0}}">
+            <Border Style="{StaticResource Card}" AutomationProperties.Name="{Binding NetSpoken}">
                 <StackPanel>
                     <Grid>
                         <StackPanel Orientation="Horizontal">

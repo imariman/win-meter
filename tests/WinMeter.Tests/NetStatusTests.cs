@@ -72,6 +72,14 @@ public class NetStatusTests
     }
 
     [Fact]
+    public void TheCardSaysTheStatusBeforeTheRate()
+    {
+        Assert.Equal("Network: Connected, download " + Format.Rate(2048), MeterText.NetSpoken(Sample with { NetDownBps = 2048 }));
+        Assert.Equal("Network: No internet, download " + Format.Rate(0), MeterText.NetSpoken(Sample with { NetStatus = NetStatus.NoInternet, NetDownBps = 0 }));
+        Assert.Equal("Network: Not connected", MeterText.NetSpoken(Sample with { NetStatus = NetStatus.NotConnected }));
+    }
+
+    [Fact]
     public void TheStripShowsTheRateWhileConnected()
     {
         var sample = Sample with { NetDownBps = 2048 };

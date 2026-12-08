@@ -67,6 +67,7 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
     private IReadOnlyList<double> _diskSeries = Array.Empty<double>();
     private string _netValue = "…";
     private string _netDetail = "measuring";
+    private string _netSpoken = "Network";
     private IReadOnlyList<double> _netSeries = Array.Empty<double>();
     private string _gpuValue = "…";
     private double _gpuPercent;
@@ -142,6 +143,7 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
     public IReadOnlyList<double> DiskSeries => _diskSeries;
     public string NetValue => _netValue;
     public string NetDetail => _netDetail;
+    public string NetSpoken => _netSpoken;
     public IReadOnlyList<double> NetSeries => _netSeries;
     public string GpuValue => _gpuValue;
     public double GpuPercent => _gpuPercent;
@@ -331,6 +333,7 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
 
         Set(ref _netValue, Format.Rate(latest.NetDownBps), nameof(NetValue));
         Set(ref _netDetail, netDetail, nameof(NetDetail));
+        Set(ref _netSpoken, MeterText.NetSpoken(latest), nameof(NetSpoken));
         Set(ref _netSeries, net, nameof(NetSeries));
         Set(ref _gpuValue, latest.GpuReady ? Format.Percent(latest.GpuPercent) : "—", nameof(GpuValue));
         Set(ref _gpuPercent, latest.GpuReady ? Math.Clamp(latest.GpuPercent, 0, 100) : 0, nameof(GpuPercent));
@@ -557,8 +560,12 @@ public sealed class DashboardViewModel : INotifyPropertyChanged
                         rows.Add(new StatRow("Adapter", latest.NetName));
                     }
 
-                    rows.Add(new StatRow("Download", Format.Rate(latest.NetDownBps)));
-                    rows.Add(new StatRow("Upload", Format.Rate(latest.NetUpBps)));
+                    if (latest.NetStatus != NetStatus.NotConnected)
+                    {
+                        rows.Add(new StatRow("Download", Format.Rate(latest.NetDownBps)));
+                        rows.Add(new StatRow("Upload", Format.Rate(latest.NetUpBps)));
+                    }
+
                     if (latest.WifiSignal >= 0)
                     {
                         rows.Add(new StatRow("Signal", Format.Percent(latest.WifiSignal)));
