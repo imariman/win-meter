@@ -17,6 +17,7 @@ public sealed record Snapshot(
     double NetDownBps,
     double NetUpBps,
     string NetName,
+    NetStatus NetStatus,
     bool HasDelta,
     double[] CorePercents,
     long CommitUsedBytes,

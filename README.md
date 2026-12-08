@@ -40,6 +40,7 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 - **Graphics memory, per adapter.** Dedicated memory sits with the GPU load. Each adapter gets its own row.
 - **Every fixed drive.** The strip follows the system drive. The detail lists the others.
 - **Wi-Fi signal** when the active adapter is wireless.
+- **Connection status.** NET reads *off* when no adapter is connected and *local* when Windows reports no internet access, both in amber, the same answer as the taskbar's network icon. The tooltip, the home screen and the detail screen say *Connected*, *No internet* or *Not connected*.
 - **At-a-glance warnings.** Readings turn amber at 75% and red at 90%. Temperature uses the same marks at 75° and 90°. Battery turns amber under 30% and red at 15% while it is unplugged. The dashboard labels them *High* or *Critical* so color is never the only signal.
 - **Heat alert.** A Windows notification when the temperature stays at 90 °C or above for 2 minutes. It names the hottest sensor, and clicking it opens the temperature details. Turn it off with **Warn when hot**.
 - **Light and dark.** The strip follows the taskbar's mode and the dashboard follows the app mode, and both switch as soon as you change Windows. Choose **Light** or **Dark** on the home screen to keep one. Text keeps at least 4.5:1 contrast in both. A high-contrast theme uses that theme's own colors.
@@ -80,7 +81,7 @@ Start `WinMeter.exe`. A strip appears on the taskbar, just left of the notificat
 | **RAM** | Physical memory in use | Load, used and total, largest program | Chart, used, available, total, committed, busiest processes |
 | **GPU** | GPU engine load | Usage, dedicated memory, adapter, busiest program | Chart, adapter, usage, dedicated and shared memory, one row per adapter, busiest processes |
 | **SSD** | Space used on the system drive | Used, free space, read and write rates, drive | Read + write chart, volume, used, free, capacity, other fixed drives |
-| **NET** | Download rate of the active adapter | Download, upload, Wi-Fi signal, adapter | Download chart, adapter, download, upload, Wi-Fi signal |
+| **NET** | Download rate of the active adapter, or *off* / *local* without internet | Status, download, upload, Wi-Fi signal, adapter | Download chart, status, adapter, download, upload, Wi-Fi signal |
 | **BAT** | Battery charge, on laptops | Charge, plugged in or charging, time remaining | Chart, plugged in or charging, time remaining |
 | **TMP** | Hottest reported temperature | Temperature and its sensor | Chart and each sensor. Hidden when Windows reports none |
 
@@ -179,7 +180,7 @@ WinMeter samples once per second on a background thread. It keeps the last hour 
 | Battery | `GetSystemPowerStatus` |
 | Disk space | `DriveInfo` for every ready fixed drive. The strip follows the drive that holds Windows |
 | Disk throughput | Performance Data Helper (`pdh.dll`) counters |
-| Network | `System.Net.NetworkInformation`, following the adapter with the default route |
+| Network | `System.Net.NetworkInformation`, following the adapter with the default route. Internet access from the Network List Manager (`INetworkListManager.GetConnectivity`), the answer behind the taskbar's network icon: WinMeter reads it and sends nothing itself |
 | Wi-Fi | `wlanapi.dll` signal of that adapter, when it is wireless |
 | This PC | Read-only registry values under `HKLM\HARDWARE` and `HKLM\SOFTWARE\Microsoft\Windows NT` |
 
@@ -242,6 +243,7 @@ After the release is published, update the winget manifests for the new version.
 - Disk throughput is the total across physical disks. Free space is listed per fixed drive, and the strip follows the system drive.
 - The strip's background is a solid color that matches the default Windows 11 taskbar. It does not copy the taskbar's transparency, or the accent color when **Show accent color on Start and taskbar** is on.
 - Network throughput follows one adapter: the one that carries the default route. Wi-Fi signal is added when that adapter is wireless.
+- Internet access is Windows' own verdict, read every 5 seconds. Just after you connect, NET can read *local* for a few seconds while Windows checks, as the taskbar's network icon does. A network with IPv6 only reads *off*, since the adapter is found by its IPv4 route.
 - The strip is placed for a horizontal taskbar at the bottom of each display.
 - On Windows 11, the taskbar on an extra display has no window for its clock. WinMeter asks UI Automation where the clock starts and shows the strip there only after an answer; it asks again every 30 seconds, so a clock that grows wider can touch the strip for a moment.
 - Strips on extra displays were tested with simulated taskbars on one display. If a strip lands in the wrong place, open an issue with your display layout and the scale of each display.

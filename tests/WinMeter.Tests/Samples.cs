@@ -23,6 +23,7 @@ internal static class Samples
             NetDownBps: 1000,
             NetUpBps: 10,
             NetName: "Ethernet",
+            NetStatus: NetStatus.Connected,
             HasDelta: true,
             CorePercents: new double[8],
             CommitUsedBytes: 1,

@@ -132,18 +132,39 @@ public class TipRowsTests
     [Fact]
     public void NetworkShowsTheWifiSignalOnlyOnWifi()
     {
-        Assert.Equal(["Download", "Upload", "Adapter"], Labels(Rows(MeterKind.Network, Sample)));
+        Assert.Equal(["Status", "Download", "Upload", "Adapter"], Labels(Rows(MeterKind.Network, Sample)));
 
         var rows = Rows(MeterKind.Network, Sample with { WifiSignal = 70, NetName = "Wi-Fi" });
-        Assert.Equal(["Download", "Upload", "Wi-Fi signal", "Adapter"], Labels(rows));
-        Assert.Equal(Format.Percent(70), rows[2].Value);
-        Assert.Equal("Wi-Fi", rows[3].Value);
+        Assert.Equal(["Status", "Download", "Upload", "Wi-Fi signal", "Adapter"], Labels(rows));
+        Assert.Equal(Format.Percent(70), rows[3].Value);
+        Assert.Equal("Wi-Fi", rows[4].Value);
     }
 
     [Fact]
     public void NetworkLeavesOutAnUnnamedAdapter()
     {
-        Assert.Equal(["Download", "Upload"], Labels(Rows(MeterKind.Network, Sample with { NetName = "" })));
+        Assert.Equal(["Status", "Download", "Upload"], Labels(Rows(MeterKind.Network, Sample with { NetName = "" })));
+    }
+
+    [Fact]
+    public void NetworkSaysWhenItIsConnected()
+    {
+        Assert.Equal(new TipRow("Status", "Connected"), Rows(MeterKind.Network, Sample)[0]);
+    }
+
+    [Fact]
+    public void NetworkWithoutInternetKeepsItsRatesAndWarns()
+    {
+        var rows = Rows(MeterKind.Network, Sample with { NetStatus = NetStatus.NoInternet });
+        Assert.Equal(new TipRow("Status", "No internet", LoadLevel.High), rows[0]);
+        Assert.Equal(["Status", "Download", "Upload", "Adapter"], Labels(rows));
+    }
+
+    [Fact]
+    public void NetworkNotConnectedSaysOnlyThat()
+    {
+        var rows = Rows(MeterKind.Network, Sample with { NetStatus = NetStatus.NotConnected, NetName = "", NetDownBps = 0, NetUpBps = 0 });
+        Assert.Equal([new TipRow("Status", "Not connected", LoadLevel.High)], rows);
     }
 
     [Fact]

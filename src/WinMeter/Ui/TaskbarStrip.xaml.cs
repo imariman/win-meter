@@ -113,7 +113,8 @@ public partial class TaskbarStrip : Window
         Paint(RamValue, snapshot.RamPercent);
         Paint(SsdValue, snapshot.DiskUsedPercent);
         Paint(GpuValue, snapshot.GpuReady ? snapshot.GpuPercent : 0);
-        NetValue.Text = Format.CompactRate(snapshot.NetDownBps);
+        NetValue.Text = MeterText.StripNet(snapshot);
+        PaintLevel(NetValue, MeterText.ConnectionLevel(snapshot));
         if (snapshot.BatteryPresent)
         {
             BatValue.Text = Format.Percent(snapshot.BatteryPercent);
