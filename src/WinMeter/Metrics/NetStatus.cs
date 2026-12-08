@@ -1,12 +1,16 @@
 namespace WinMeter.Metrics;
 
-/// <summary>Whether the network reading's adapter reaches the internet, as the taskbar's network icon shows it.</summary>
+/// <summary>
+/// Whether this PC reaches the internet, as the taskbar's network icon shows it.
+/// Internet access is Windows' answer for the whole machine, not for the one adapter
+/// whose rates NET shows, so a second adapter with internet still counts.
+/// </summary>
 public enum NetStatus
 {
     /// <summary>An adapter carries the default route, and Windows reports internet access or has not said otherwise.</summary>
     Connected,
 
-    /// <summary>An adapter carries the default route, but Windows reports no internet access: local network only, or a sign-in page.</summary>
+    /// <summary>An adapter carries the default route, but Windows reports no internet access on any adapter: local network only, or a sign-in page.</summary>
     NoInternet,
 
     /// <summary>No adapter carries a default route: unplugged, Wi-Fi off, or airplane mode.</summary>
