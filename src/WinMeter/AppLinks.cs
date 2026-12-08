@@ -9,6 +9,7 @@ namespace WinMeter;
 /// <summary>
 /// WinMeter's shortcuts in the Start menu and on the desktop, so Windows search finds it like an installed app.
 /// Both are the user's own (%APPDATA%\Microsoft\Windows\Start Menu\Programs and the desktop) and need no elevation.
+/// A WinMeter.lnk that opens another program is the user's, and is never replaced, repointed or deleted.
 /// </summary>
 internal static class AppLinks
 {
@@ -17,17 +18,21 @@ internal static class AppLinks
     private const string KeyPath = @"Software\WinMeter";
     private const string StartMenuAddedValue = "StartMenuAdded";
 
-    public static string StartMenuPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), FileName);
+    /// <summary>Null when Windows has no Start menu folder for the user.</summary>
+    public static string? StartMenuPath => LinkIn(Environment.SpecialFolder.Programs);
 
-    public static string DesktopPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), FileName);
+    /// <summary>Null when the user's desktop folder is missing, for example a redirected one that is offline.</summary>
+    public static string? DesktopPath => LinkIn(Environment.SpecialFolder.DesktopDirectory);
 
-    public static bool InStartMenu => File.Exists(StartMenuPath);
+    public static bool InStartMenu => IsWinMeters(StartMenuPath);
 
-    public static bool OnDesktop => File.Exists(DesktopPath);
+    public static bool OnDesktop => IsWinMeters(DesktopPath);
 
     /// <summary>
     /// The published WinMeter.exe: the single file a release ships. A build from source runs WinMeter.dll
     /// next to its exe instead, so running from a clone or a worktree leaves the user's shortcuts alone.
+    /// A copy renamed to something that does not start with WinMeter is left out too, because a later
+    /// WinMeter.exe would not know the shortcuts pointing at it as its own.
     /// </summary>
     public static bool TryGetPublishedExe(out string exe)
     {
@@ -35,7 +40,7 @@ internal static class AppLinks
         var singleFile = typeof(AppLinks).Assembly.Location.Length == 0;
 #pragma warning restore IL3000
         exe = Environment.ProcessPath ?? string.Empty;
-        return singleFile && exe.Length > 0;
+        return singleFile && exe.Length > 0 && LinkRules.IsWinMeter(exe);
     }
 
     /// <summary>
@@ -45,8 +50,9 @@ internal static class AppLinks
     /// </summary>
     public static void Refresh(string exe)
     {
-        var first = !WasStartMenuAdded();
-        if (Follow(StartMenuPath, exe, create: first) && first)
+        var added = WasStartMenuAdded();
+        var succeeded = Follow(StartMenuPath, exe, create: !added);
+        if (LinkRules.MarksStartMenuAdded(added, succeeded))
         {
             MarkStartMenuAdded();
         }
@@ -54,7 +60,7 @@ internal static class AppLinks
         Follow(DesktopPath, exe, create: false);
     }
 
-    /// <returns>False when Windows refused; the shortcut is then as it was.</returns>
+    /// <returns>False when the change was not made: Windows refused, or a WinMeter.lnk there opens another program.</returns>
     public static bool SetStartMenu(bool on)
     {
         // The user has chosen, so the first start no longer adds it.
@@ -62,29 +68,42 @@ internal static class AppLinks
         return Set(StartMenuPath, on);
     }
 
-    /// <returns>False when Windows refused; the shortcut is then as it was.</returns>
+    /// <returns>False when the change was not made: Windows refused, or a WinMeter.lnk there opens another program.</returns>
     public static bool SetDesktop(bool on)
     {
         return Set(DesktopPath, on);
     }
 
-    private static bool Set(string linkPath, bool on)
+    private static string? LinkIn(Environment.SpecialFolder folder)
     {
+        var path = Environment.GetFolderPath(folder);
+        return path.Length == 0 ? null : Path.Combine(path, FileName);
+    }
+
+    private static bool Set(string? linkPath, bool on)
+    {
+        if (linkPath == null || !TryGetPublishedExe(out var exe))
+        {
+            return false;
+        }
+
         try
         {
-            if (!on)
-            {
-                File.Delete(linkPath);
-                return true;
-            }
-
-            var exe = Environment.ProcessPath;
-            if (string.IsNullOrWhiteSpace(exe))
+            var exists = File.Exists(linkPath);
+            if (exists && !IsWinMeters(linkPath))
             {
                 return false;
             }
 
-            ShellLink.Save(linkPath, exe, Description);
+            if (!on)
+            {
+                File.Delete(linkPath);
+            }
+            else if (!exists)
+            {
+                ShellLink.Save(linkPath, exe, Description);
+            }
+
             return true;
         }
         catch (Exception error) when (IsRefusal(error))
@@ -93,19 +112,47 @@ internal static class AppLinks
         }
     }
 
-    /// <returns>False when Windows refused to read or write the shortcut.</returns>
-    private static bool Follow(string linkPath, string exe, bool create)
+    /// <returns>False when there is no folder for it, or Windows refused to read or write the shortcut.</returns>
+    private static bool Follow(string? linkPath, string exe, bool create)
     {
+        if (linkPath == null)
+        {
+            return false;
+        }
+
         try
         {
             var exists = File.Exists(linkPath);
             var target = exists ? ShellLink.TargetOf(linkPath) : null;
-            if (LinkRules.Plan(exists, target, exe, create) != LinkStep.Keep)
+            switch (LinkRules.Plan(exists, target, exe, create))
             {
-                ShellLink.Save(linkPath, exe, Description);
+                case LinkStep.Create:
+                    ShellLink.Save(linkPath, exe, Description);
+                    break;
+                case LinkStep.Retarget:
+                    ShellLink.Retarget(linkPath, exe);
+                    break;
             }
 
             return true;
+        }
+        catch (Exception error) when (IsRefusal(error))
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Whether <paramref name="linkPath"/> is there and opens a WinMeter executable.</summary>
+    private static bool IsWinMeters(string? linkPath)
+    {
+        if (linkPath == null || !File.Exists(linkPath))
+        {
+            return false;
+        }
+
+        try
+        {
+            return ShellLink.TargetOf(linkPath) is { } target && LinkRules.IsWinMeter(target);
         }
         catch (Exception error) when (IsRefusal(error))
         {

@@ -601,6 +601,13 @@ public partial class DashboardWindow : Window
         StartupBox.IsChecked = AutoStart.IsEnabled();
         StartMenuBox.IsChecked = AppLinks.InStartMenu;
         DesktopBox.IsChecked = AppLinks.OnDesktop;
+
+        // A build from source would point the shortcuts at an exe that needs the .NET runtime installed.
+        if (!AppLinks.TryGetPublishedExe(out _))
+        {
+            StartMenuBox.IsEnabled = DesktopBox.IsEnabled = false;
+            StartMenuBox.ToolTip = DesktopBox.ToolTip = "Only the published WinMeter.exe makes shortcuts. This build runs from source.";
+        }
         HeatAlertBox.IsChecked = AlertPreferences.WarnWhenHot;
     }
 

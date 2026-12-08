@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using WinMeter.Metrics;
 using WinMeter.Tray;
@@ -40,17 +41,21 @@ public partial class App : Application
             _ownsMutex = true;
         }
 
-        // The published WinMeter.exe adds itself to the Start menu on its first start, and keeps its
-        // shortcuts and "Start with Windows" pointing at wherever the file is now.
-        if (AppLinks.TryGetPublishedExe(out var exe))
-        {
-            AppLinks.Refresh(exe);
-            AutoStart.Follow(exe);
-        }
-
         _sampler = new SystemSampler();
         _tray = new TrayController(_sampler);
         _tray.Start();
+
+        // The published WinMeter.exe adds itself to the Start menu on its first start, and keeps its
+        // shortcuts and "Start with Windows" pointing at wherever the file is now. Off the UI thread,
+        // so a slow or offline desktop folder never holds up the strip.
+        if (AppLinks.TryGetPublishedExe(out var exe))
+        {
+            Task.Run(() =>
+            {
+                AppLinks.Refresh(exe);
+                AutoStart.Follow(exe);
+            });
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)

@@ -52,6 +52,28 @@ public class LinkRulesTests
         Assert.Equal(LinkStep.Keep, LinkRules.Plan(exists: true, target, Exe, create: true));
     }
 
+    [Theory]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, false)]
+    public void RecordsTheStartMenuShortcutOnlyAfterTheFirstStartWrites(bool alreadyAdded, bool succeeded, bool marks)
+    {
+        Assert.Equal(marks, LinkRules.MarksStartMenuAdded(alreadyAdded, succeeded));
+    }
+
+    [Theory]
+    [InlineData("\"C:\\Apps\\WinMeter.exe\"", @"C:\Apps\WinMeter.exe", "")]
+    [InlineData("\"C:\\My Apps\\WinMeter.exe\" --theme dark", @"C:\My Apps\WinMeter.exe", " --theme dark")]
+    [InlineData("  \"C:\\Apps\\WinMeter.exe\"  ", @"C:\Apps\WinMeter.exe", "")]
+    [InlineData(@"C:\My Apps\WinMeter.exe --theme light", @"C:\My Apps\WinMeter.exe", " --theme light")]
+    [InlineData(@"C:\Apps\WinMeter.exe", @"C:\Apps\WinMeter.exe", "")]
+    [InlineData("\"C:\\Apps\\WinMeter.exe", @"C:\Apps\WinMeter.exe", "")]
+    public void SplitsTheRunCommandIntoProgramAndArguments(string command, string program, string rest)
+    {
+        Assert.Equal((program, rest), LinkRules.SplitCommand(command));
+    }
+
     [Fact]
     public void PathsWithCharactersWindowsRejectsAreNeverTheSame()
     {
