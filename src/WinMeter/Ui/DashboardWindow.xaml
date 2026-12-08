@@ -342,6 +342,7 @@
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
@@ -359,6 +360,10 @@
                                 <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource SwitchKnobOnBrush}"/>
                                 <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
                                 <Setter TargetName="Knob" Property="Margin" Value="0,0,4,0"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -657,6 +662,9 @@
                 </Grid.ColumnDefinitions>
                 <WrapPanel Grid.ColumnSpan="2" Orientation="Horizontal">
                     <CheckBox x:Name="StartupBox" Content="Start with Windows" Style="{StaticResource Switch}" Margin="0,2,24,2" Click="Startup_Click"/>
+                    <CheckBox x:Name="StartMenuBox" Content="Start menu shortcut" Style="{StaticResource Switch}" Margin="0,2,24,2" Click="StartMenu_Click"
+                              ToolTip="List WinMeter in Start, so searching for it finds it"/>
+                    <CheckBox x:Name="DesktopBox" Content="Desktop shortcut" Style="{StaticResource Switch}" Margin="0,2,24,2" Click="Desktop_Click"/>
                     <CheckBox x:Name="HeatAlertBox" Content="Warn when hot" Style="{StaticResource Switch}" Margin="0,2,0,2" Click="HeatAlert_Click"
                               Visibility="{Binding HasTemperature, Converter={StaticResource Show}}"/>
                 </WrapPanel>

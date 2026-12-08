@@ -39,6 +39,8 @@
     <Compile Include="..\..\src\WinMeter\Ui\MeterText.cs" Link="Linked\MeterText.cs" />
     <Compile Include="..\..\src\WinMeter\Ui\TipRows.cs" Link="Linked\TipRows.cs" />
     <Compile Include="..\..\src\WinMeter\Ui\TipPlacement.cs" Link="Linked\TipPlacement.cs" />
+    <Compile Include="..\..\src\WinMeter\LinkRules.cs" Link="Linked\LinkRules.cs" />
+    <Compile Include="..\..\src\WinMeter\ShellLink.cs" Link="Linked\ShellLink.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -45,6 +45,7 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 - **Light and dark.** The strip follows the taskbar's mode and the dashboard follows the app mode, and both switch as soon as you change Windows. Choose **Light** or **Dark** on the home screen to keep one. Text keeps at least 4.5:1 contrast in both. A high-contrast theme uses that theme's own colors.
 - **This PC at a glance.** Model, processor, memory, graphics adapter, and Windows version on the home screen.
 - **Portable single file.** One self-contained `WinMeter.exe` with the .NET runtime bundled. Nothing to install.
+- **Found like any app.** The first time it runs, WinMeter adds itself to the Start menu, so searching for *WinMeter* in Start opens it. A desktop shortcut is one switch away.
 - **No elevation, no telemetry.** Runs as a normal user, makes no network calls, and keeps every reading on your machine.
 
 ## Download
@@ -56,6 +57,8 @@ A tiny, portable system monitor that sits beside the clock. No installer, no adm
 > [!NOTE]
 > The executable is not code-signed yet, so Windows SmartScreen may warn you on first launch.
 > Choose **More info**, then **Run anyway**.
+
+Keep `WinMeter.exe` in a folder of its own, for example `%LOCALAPPDATA%\Programs\WinMeter`, and run it once. It adds itself to the Start menu, so from then on you can type *WinMeter* in Start to open it. If you move the file later, run it once from the new folder: the Start menu and desktop shortcuts, and **Start with Windows**, follow it there.
 
 ### winget (pending)
 
@@ -98,6 +101,7 @@ On the home screen you can:
 - choose the **Theme**: **System** follows Windows, **Light** or **Dark** keeps the strip and the dashboard that way,
 - switch the chart range between **1 min**, **10 min**, **1 hour**, and **24 hours**,
 - turn **Start with Windows** on or off,
+- turn **Start menu shortcut** and **Desktop shortcut** on or off,
 - turn **Warn when hot** on or off (shown only when Windows reports a temperature),
 - **Export history…** to a CSV file (see [Export history](#export-history)),
 - **Exit** WinMeter.
@@ -181,6 +185,8 @@ WinMeter samples once per second on a background thread. It keeps the last hour 
 
 Taskbar choices, **Warn when hot**, and the theme (**Theme** on the home screen, or `--theme`) are stored per user under `HKCU\Software\WinMeter`. With the theme on **System**, the strip's colors follow `SystemUsesLightTheme` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`, the same setting the taskbar uses, and the dashboard follows `AppsUseLightTheme` there, the app mode. Both switch on the `WM_SETTINGCHANGE` "ImmersiveColorSet" broadcast. The keyboard shortcut is stored under `HKCU\Software\WinMeter` as well, and registered with `RegisterHotKey` on a message-only window. **Start with Windows** uses the standard `HKCU\...\Run` key.
 
+The Start menu and desktop shortcuts are `WinMeter.lnk` files in `%APPDATA%\Microsoft\Windows\Start Menu\Programs` and on the desktop. `StartMenuAdded` under `HKCU\Software\WinMeter` records that WinMeter has added its Start menu shortcut once, so one you delete or switch off stays gone. At every start WinMeter points both shortcuts, and the Run key when **Start with Windows** is on, at the `WinMeter.exe` that is running, if they open a WinMeter executable somewhere else. Arguments you added, such as `--theme light`, stay, and so do a shortcut key or an icon of your own. A shortcut of the same name that opens another program is never changed or deleted. Only the published single file, under a name that starts with WinMeter, manages the shortcuts; a build run from source leaves them as they are and shows the two switches greyed out, because its exe needs the .NET runtime installed.
+
 ## Build from source
 
 **Requirements:** Windows 10 or 11 and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
@@ -214,10 +220,13 @@ src/WinMeter/
 ├── Metrics/             Sampling: CPU, memory, GPU, temperature, battery, disk, network, processes
 ├── Tray/                Wires the sampler to the strip and the dashboard; the keyboard shortcut
 ├── Ui/                  Taskbar strip, dashboard window, view model, sparkline
+├── AppLinks.cs          Start menu and desktop shortcuts, and keeping them pointed at the exe
 ├── AutoStart.cs         "Start with Windows" (HKCU Run key)
 ├── Format.cs            Byte, rate, and percent formatting
 ├── HistoryExport.cs     "Export history…" CSV writer
-└── ProcessTarget.cs     End task and Open file location for a process row
+├── LinkRules.cs         When a shortcut is made, repointed, or left alone
+├── ProcessTarget.cs     End task and Open file location for a process row
+└── ShellLink.cs         Reads and writes .lnk files through the shell
 tests/WinMeter.Tests/    Unit tests for the history, chart layout, and CSV export
 ```
 
